@@ -1,56 +1,38 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 
 interface MagneticButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
-  strength?: number;
-  cursorLabel?: string;
+  wipeVariant?: "volt" | "ink" | "none";
 }
 
 export function MagneticButton({
   children,
   className = "",
-  strength = 0.24,
-  cursorLabel,
+  wipeVariant = "none",
   onClick,
   type = "button",
   ...props
 }: MagneticButtonProps) {
-  const ref = useRef<HTMLButtonElement | null>(null);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
-    const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
-    const clampedX = Math.max(-8, Math.min(8, dx));
-    const clampedY = Math.max(-8, Math.min(8, dy));
-    el.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
-  };
-
-  const handlePointerLeave = () => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.transform = "translate3d(0, 0, 0)";
-  };
+  const wipeLayer =
+    wipeVariant === "volt"
+      ? "before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#D4FF3F] before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.22,1,0.36,1)] hover:before:scale-x-100 hover:text-[#0B0B0C]"
+      : wipeVariant === "ink"
+      ? "before:absolute before:inset-0 before:origin-left before:scale-x-0 before:bg-[#e5ff7a] before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.22,1,0.36,1)] hover:before:scale-x-100"
+      : "";
 
   return (
     <button
-      ref={ref}
       type={type}
       onClick={onClick}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      data-cursor={cursorLabel}
-      className={`transition-transform duration-200 ease-out will-change-transform ${className}`}
+      className={`group relative cursor-pointer overflow-hidden transition-all duration-200 ease-out hover:-translate-y-0.5 [&_svg]:transition-transform [&_svg]:duration-300 hover:[&_svg]:translate-x-1 ${wipeLayer} ${className}`}
       {...props}
     >
-      {children}
+      <span className="relative z-10 inline-flex items-center gap-[var(--space-8)]">
+        {children}
+      </span>
     </button>
   );
 }

@@ -7,6 +7,7 @@ interface EnrollBody {
   phone?: string;
   courseId?: CourseId;
   gateway?: "razorpay" | "stripe";
+  mode?: "enroll" | "waitlist";
   goalNote?: string;
 }
 
@@ -18,6 +19,7 @@ export async function POST(request: NextRequest) {
     const phone = body.phone?.trim() ?? "";
     const courseId = body.courseId;
     const gateway = body.gateway ?? "razorpay";
+    const mode = body.mode ?? (ACADEMY_CONFIG.cohort.isOpen ? "enroll" : "waitlist");
 
     if (fullName.length < 2) {
       return NextResponse.json(
@@ -43,42 +45,43 @@ export async function POST(request: NextRequest) {
     const course = ACADEMY_CONFIG.courses.items.find((c) => c.id === courseId);
     if (!course) {
       return NextResponse.json(
-        { error: "Please select a valid course." },
+        { error: "Please select a course." },
         { status: 400 }
       );
     }
-
-    /**
-     * ========================================================================
-     * PAYMENT GATEWAY INTEGRATION HOOKS (RAZORPAY / STRIPE)
-     * ========================================================================
-     * Razorpay (Server):
-     *   If process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET exist:
-     *   create an order for `course.priceInr * 100` (paise) via Razorpay Orders API
-     *   and return `{ mode: "razorpay", razorpayOrderId: order.id, ... }`.
-     *
-     * Stripe (Server):
-     *   If process.env.STRIPE_SECRET_KEY exists:
-     *   create a Stripe Checkout Session for `course.priceUsd * 100` (cents)
-     *   and return `{ mode: "stripe", checkoutUrl: session.url, ... }`.
-     * ========================================================================
-     */
 
     const referenceId = `YV-${course.number}-${Math.random()
       .toString(36)
       .slice(2, 8)
       .toUpperCase()}`;
 
+    if (mode === "waitlist") {
+      return NextResponse.json({
+        ok: true,
+        mode: "waitlist",
+        referenceId,
+        courseId: course.id,
+        gateway,
+        message:
+          "You're on the waitlist. I'll send next cohort dates and early registration details to your email.",
+      });
+    }
+
+    /**
+     * Razorpay / Stripe Live Hook Point:
+     * - Check process.env.RAZORPAY_KEY_ID & process.env.RAZORPAY_KEY_SECRET
+     *   to create an order (`course.priceInr * 100`) and return `{ mode: "razorpay", razorpayOrderId }`.
+     * - Or check process.env.STRIPE_SECRET_KEY to create a Checkout Session
+     *   (`course.priceUsd * 100`) and return `{ mode: "stripe", checkoutUrl }`.
+     */
     return NextResponse.json({
       ok: true,
-      mode: "placeholder",
+      mode: "reserved",
       referenceId,
       courseId: course.id,
       gateway,
       message:
-        gateway === "razorpay"
-          ? "Seat reservation recorded (Razorpay sandbox placeholder). Wire RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env.local to launch live checkout."
-          : "Seat reservation recorded (Stripe sandbox placeholder). Wire STRIPE_SECRET_KEY in .env.local to redirect to live Stripe Checkout.",
+        "Your registration details are saved. Complete payment confirmation via the payment link or reply to your confirmation email.",
     });
   } catch {
     return NextResponse.json(

@@ -3,101 +3,56 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ACADEMY_CONFIG, type StatCounterItem } from "@/config/academy";
+import { ACADEMY_CONFIG, type FactCounterItem } from "@/config/academy";
 
 gsap.registerPlugin(ScrollTrigger);
 
-function AnimatedStat({ stat }: { stat: StatCounterItem }) {
-  const hostRef = useRef<HTMLDivElement | null>(null);
-  const [displayValue, setDisplayValue] = useState<string>(
-    stat.isPlaceholder && stat.placeholderDisplay
-      ? stat.placeholderDisplay
-      : `${stat.prefix ?? ""}0${stat.suffix}`
-  );
+function FactCounterRow({ fact }: { fact: FactCounterItem }) {
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const parsedInt = Number.parseInt(fact.valueDisplay, 10);
+  const isPureNumber =
+    !Number.isNaN(parsedInt) && String(parsedInt) === fact.valueDisplay.trim();
+
+  const [display, setDisplay] = useState(fact.valueDisplay);
 
   useEffect(() => {
-    const el = hostRef.current;
-    if (!el) return;
+    const el = rowRef.current;
+    if (!el || !isPureNumber) return;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-
-    // If real target is configured (numericTarget > 0), animate straight to it.
-    // If still placeholder (numericTarget === 0), run a brief mechanical roll then settle on "[X]+".
-    const triggerCounter = () => {
-      if (reduced) {
-        setDisplayValue(
-          stat.isPlaceholder && stat.placeholderDisplay
-            ? stat.placeholderDisplay
-            : `${stat.prefix ?? ""}${stat.numericTarget}${stat.suffix}`
-        );
-        return;
-      }
-
-      if (stat.numericTarget > 0) {
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: stat.numericTarget,
-          duration: 1.35,
-          ease: "power2.out",
-          onUpdate: () => {
-            setDisplayValue(
-              `${stat.prefix ?? ""}${Math.round(obj.val)}${stat.suffix}`
-            );
-          },
-        });
-      } else {
-        const obj = { step: 0 };
-        gsap.to(obj, {
-          step: 100,
-          duration: 1.1,
-          ease: "power2.out",
-          onUpdate: () => {
-            const p = Math.round(obj.step);
-            if (p < 96) {
-              setDisplayValue(`${String(p).padStart(2, "0")}${stat.suffix}`);
-            } else {
-              setDisplayValue(stat.placeholderDisplay || `[X]${stat.suffix}`);
-            }
-          },
-        });
-      }
-    };
+    if (reduced) return;
 
     const st = ScrollTrigger.create({
       trigger: el,
       start: "top 85%",
       once: true,
-      onEnter: triggerCounter,
+      onEnter: () => {
+        const obj = { v: 0 };
+        gsap.to(obj, {
+          v: parsedInt,
+          duration: 0.9,
+          ease: "power2.out",
+          onUpdate: () => setDisplay(String(Math.round(obj.v))),
+        });
+      },
     });
 
     return () => st.kill();
-  }, [stat]);
+  }, [isPureNumber, parsedInt]);
 
   return (
     <div
-      ref={hostRef}
-      className="border-t border-[var(--surface-border)] pt-5 pb-2"
+      ref={rowRef}
+      className="border-t border-[var(--surface-border)] pt-[var(--space-24)] pb-[var(--space-8)]"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-serif text-4xl tracking-tight text-[var(--surface-fg)] sm:text-5xl">
-          {displayValue}
-        </span>
-        {stat.isPlaceholder && (
-          <span className="rounded-full bg-[#D4FF3F] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#0B0B0C]">
-            PLACEHOLDER
-          </span>
-        )}
-      </div>
-      <p className="mt-2 text-sm font-medium text-[var(--surface-fg)]">
-        {stat.label}
+      <span className="font-serif text-[40px] leading-none tracking-[-0.015em] text-[#0B0B0C] sm:text-[48px]">
+        {display}
+      </span>
+      <p className="mt-[var(--space-8)] text-[15px] font-medium text-[#2A2823]">
+        {fact.label}
       </p>
-      {stat.isPlaceholder && (
-        <p className="mt-0.5 font-mono text-[11px] text-[var(--surface-muted)]">
-          {stat.note}
-        </p>
-      )}
     </div>
   );
 }
@@ -118,14 +73,14 @@ export function WhyYouVoSection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         words,
-        { opacity: 0.2 },
+        { opacity: 0.35 },
         {
           opacity: 1,
           stagger: 0.08,
           ease: "none",
           scrollTrigger: {
             trigger: el,
-            start: "top 80%",
+            start: "top 82%",
             end: "bottom 42%",
             scrub: 0.6,
           },
@@ -139,52 +94,47 @@ export function WhyYouVoSection() {
   return (
     <section
       id="why-youvo"
-      className="relative py-24 sm:py-32 lg:py-40"
+      className="theme-light youvo-section relative"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="mb-10 flex items-center justify-between border-b border-[var(--surface-border)] pb-4">
-          <span className="font-mono text-xs tracking-[0.2em] text-[var(--surface-muted)]">
-            {ACADEMY_CONFIG.whyYouVo.sectionLabel}
-          </span>
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)]">
-            POWER → INTELLIGENCE
+      <div className="youvo-container">
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
+          <span className="youvo-mono text-[var(--surface-label)]">
+            {ACADEMY_CONFIG.approach.sectionLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
-          {/* Scroll-Highlighted Big Editorial Statement */}
-          <div className="lg:col-span-7">
-            <p
-              ref={statementRef}
-              className="font-serif text-[clamp(2.15rem,4.3vw,3.85rem)] leading-[1.08] tracking-[-0.02em] text-[var(--surface-fg)]"
-            >
-              {ACADEMY_CONFIG.whyYouVo.statementWords.map((word, idx) => (
-                <span
-                  key={`${word.text}-${idx}`}
-                  className={`scroll-word inline-block mr-[0.24em] ${
-                    word.italic ? "italic" : ""
-                  }`}
-                >
-                  {word.text}
-                </span>
-              ))}
-            </p>
+        {/* 48px below label row -> 5/7 sticky two-column layout */}
+        <div className="mt-[var(--space-48)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-12">
+          <div className="lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
+            <h2 className="font-serif text-[clamp(32px,3.6vw,48px)] leading-[1.08] tracking-[-0.015em] text-[#2A2823]">
+              <span ref={statementRef}>
+                {ACADEMY_CONFIG.approach.statementWords.map((word, idx) => (
+                  <span
+                    key={`${word.text}-${idx}`}
+                    className={`scroll-word inline-block mr-[0.22em] ${
+                      word.italic ? "italic" : ""
+                    }`}
+                  >
+                    {word.text}
+                  </span>
+                ))}
+              </span>
+            </h2>
           </div>
 
-          {/* Right Column: Honest Philosophy + 3 Stat Counters */}
-          <div className="flex flex-col justify-between gap-10 lg:col-span-5">
-            <div className="rounded-3xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6 sm:p-8">
-              <h2 className="text-lg font-semibold tracking-tight text-[var(--surface-fg)]">
-                {ACADEMY_CONFIG.whyYouVo.approachHeading}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--surface-muted)] sm:text-base">
-                {ACADEMY_CONFIG.whyYouVo.approachBody}
+          <div className="flex flex-col gap-[var(--space-32)] lg:col-span-7">
+            <div className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
+              <h3 className="youvo-h3-sans text-[#2A2823]">
+                {ACADEMY_CONFIG.approach.cardTitle}
+              </h3>
+              <p className="youvo-prose mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#4A463F]">
+                {ACADEMY_CONFIG.approach.cardBody}
               </p>
             </div>
 
-            <div className="space-y-4">
-              {ACADEMY_CONFIG.whyYouVo.stats.map((stat) => (
-                <AnimatedStat key={stat.id} stat={stat} />
+            <div className="space-y-[var(--space-24)]">
+              {ACADEMY_CONFIG.approach.facts.map((fact) => (
+                <FactCounterRow key={fact.id} fact={fact} />
               ))}
             </div>
           </div>

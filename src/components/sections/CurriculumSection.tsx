@@ -5,9 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus, Minus, ArrowRight } from "lucide-react";
 import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
 import { TextReveal } from "@/components/ui/TextReveal";
+import { MagneticButton } from "@/components/ui/MagneticButton";
+import { trackEvent } from "@/lib/analytics";
 
 interface CurriculumSectionProps {
-  onEnroll: (courseId: CourseId) => void;
+  onEnroll: (courseId: CourseId, source?: string) => void;
 }
 
 export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
@@ -18,6 +20,15 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
   const prefersReducedMotion = useReducedMotion();
 
   const modules = ACADEMY_CONFIG.curriculum.tracks[activeTrack];
+  const activeIdx = Math.max(
+    0,
+    modules.findIndex((m) => m.id === openModuleId)
+  );
+  const activeNumber = String(activeIdx + 1).padStart(2, "0");
+
+  const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
+    ? "Enroll"
+    : ACADEMY_CONFIG.nav.waitlistLabel;
 
   const handleTrackSwitch = (track: CourseId) => {
     setActiveTrack(track);
@@ -35,26 +46,47 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
   };
 
   return (
-    <section id="curriculum" className="relative py-24 sm:py-32">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="mb-10 flex items-center justify-between border-b border-[var(--surface-border)] pb-4">
-          <span className="font-mono text-xs tracking-[0.2em] text-[var(--surface-muted)]">
+    <section
+      id="curriculum"
+      className="theme-light youvo-section relative"
+    >
+      <div className="youvo-container">
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
+          <span className="youvo-mono text-[var(--surface-label)]">
             {ACADEMY_CONFIG.curriculum.sectionLabel}
           </span>
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)]">
-            SYLLABUS BREAKDOWN
-          </span>
+          <div className="flex items-center gap-[var(--space-8)] overflow-hidden">
+            <span className="youvo-mono text-[var(--surface-label)]">MODULE</span>
+            <div className="relative h-5 w-8 overflow-hidden text-right">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={`${activeTrack}-${activeNumber}`}
+                  initial={
+                    prefersReducedMotion ? undefined : { y: 14, opacity: 0 }
+                  }
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={
+                    prefersReducedMotion ? undefined : { y: -14, opacity: 0 }
+                  }
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="youvo-mono block text-[#2A2823]"
+                >
+                  {activeNumber}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Left Sticky Header + Track Tabs */}
-          <div className="lg:col-span-5">
+        {/* 48px below label row -> 5/7 sticky two-column layout */}
+        <div className="mt-[var(--space-48)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-12">
+          <div className="lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
             <TextReveal>
-              <h2 className="font-serif text-[clamp(2.4rem,4.8vw,4rem)] leading-[0.98] tracking-[-0.03em] text-[var(--surface-fg)]">
+              <h2 className="youvo-h2 text-[#2A2823]">
                 {ACADEMY_CONFIG.curriculum.heading}
               </h2>
             </TextReveal>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--surface-muted)] sm:text-base">
+            <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
               {ACADEMY_CONFIG.curriculum.subheading}
             </p>
 
@@ -62,12 +94,12 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
             <div
               role="tablist"
               aria-label="Course curriculum tracks"
-              className="mt-8 inline-flex rounded-full border border-[var(--surface-border)] bg-[var(--surface-card)] p-1.5"
+              className="mt-[var(--space-32)] inline-flex rounded-full border border-[var(--surface-border)] bg-[var(--surface-card)] p-1.5"
             >
               {(
                 [
-                  { id: "essentials", label: "01 — AI Essentials" },
-                  { id: "mastery", label: "02 — AI Mastery" },
+                  { id: "essentials", label: "01 AI Essentials" },
+                  { id: "mastery", label: "02 AI Mastery" },
                 ] as const
               ).map((tab) => {
                 const isSelected = activeTrack === tab.id;
@@ -81,10 +113,10 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                     aria-controls={`panel-${tab.id}`}
                     onClick={() => handleTrackSwitch(tab.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
-                    className={`relative rounded-full px-5 py-2.5 font-mono text-xs font-medium tracking-wider transition-colors ${
+                    className={`relative cursor-pointer rounded-full px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-medium transition-colors ${
                       isSelected
                         ? "text-[#F3EFE6]"
-                        : "text-[var(--surface-fg)] hover:opacity-75"
+                        : "text-[#2A2823] hover:opacity-75"
                     }`}
                   >
                     {isSelected && (
@@ -104,23 +136,26 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
               })}
             </div>
 
-            <div className="mt-8 hidden lg:block">
-              <button
-                type="button"
-                onClick={() => onEnroll(activeTrack)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#0B0B0C] bg-transparent px-5 py-2.5 text-sm font-medium text-[var(--surface-fg)] transition-colors hover:bg-[#0B0B0C] hover:text-[#F3EFE6]"
+            <div className="mt-[var(--space-32)] hidden lg:block">
+              <MagneticButton
+                onClick={() => {
+                  trackEvent("cta_click", {
+                    location: "curriculum",
+                    courseId: activeTrack,
+                    label: ctaLabel,
+                  });
+                  onEnroll(activeTrack, "curriculum");
+                }}
+                wipeVariant="volt"
+                className="inline-flex items-center rounded-full border border-[#0B0B0C] bg-transparent px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#2A2823]"
               >
-                <span>
-                  {activeTrack === "essentials"
-                    ? "Reserve seat in AI Essentials"
-                    : "Reserve seat in AI Mastery"}
-                </span>
+                <span>{ctaLabel}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </MagneticButton>
             </div>
           </div>
 
-          {/* Right Animated Accordion Modules */}
+          {/* Right Animated Accordion Modules (subtle background hover) */}
           <div
             role="tabpanel"
             id={`panel-${activeTrack}`}
@@ -134,32 +169,30 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                 const regionId = `accordion-panel-${mod.id}`;
 
                 return (
-                  <div key={mod.id} className="py-1">
+                  <div key={mod.id}>
                     <h3 className="m-0">
                       <button
                         id={buttonId}
                         type="button"
                         aria-expanded={isOpen}
                         aria-controls={regionId}
-                        onClick={() =>
-                          setOpenModuleId(isOpen ? "" : mod.id)
-                        }
-                        className="flex w-full items-start justify-between gap-4 py-5 text-left transition-opacity hover:opacity-80"
+                        onClick={() => setOpenModuleId(isOpen ? "" : mod.id)}
+                        className="flex w-full cursor-pointer items-start justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-150 hover:bg-[#0B0B0C]/[0.04]"
                       >
-                        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-5">
-                          <span className="shrink-0 font-mono text-[11px] tracking-[0.18em] text-[var(--surface-muted)]">
+                        <div className="flex flex-col gap-[var(--space-4)] sm:flex-row sm:items-baseline sm:gap-[var(--space-24)]">
+                          <span className="youvo-mono w-24 shrink-0 text-[#5B574E]">
                             {mod.week}
                           </span>
-                          <span className="font-serif text-2xl tracking-tight text-[var(--surface-fg)] sm:text-[1.75rem]">
+                          <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#2A2823] sm:text-[20px]">
                             {mod.title}
                           </span>
                         </div>
                         <span
                           aria-hidden="true"
-                          className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
                             isOpen
                               ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#D4FF3F]"
-                              : "border-[var(--surface-border)] text-[var(--surface-fg)]"
+                              : "border-[var(--surface-border)] text-[#2A2823]"
                           }`}
                         >
                           {isOpen ? (
@@ -193,33 +226,33 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                               : { height: 0, opacity: 0 }
                           }
                           transition={{
-                            duration: prefersReducedMotion ? 0 : 0.3,
+                            duration: prefersReducedMotion ? 0 : 0.32,
                             ease: [0.22, 1, 0.36, 1],
                           }}
                           className="overflow-hidden"
                         >
-                          <div className="pb-6 pl-0 sm:pl-[6.2rem]">
-                            <p className="text-sm leading-relaxed text-[var(--surface-muted)] sm:text-base">
-                              {mod.summary}
+                          <div className="px-[var(--space-12)] pb-[var(--space-24)] sm:pl-[8.25rem]">
+                            <p className="youvo-prose text-[17px] leading-[1.6] text-[#4A463F]">
+                              {mod.description}
                             </p>
 
-                            <ul className="mt-4 space-y-1.5">
+                            <ul className="mt-[var(--space-16)] space-y-[var(--space-8)]">
                               {mod.topics.map((topic) => (
                                 <li
                                   key={topic}
-                                  className="flex items-center gap-2.5 text-sm text-[var(--surface-fg)]"
+                                  className="flex items-center gap-[var(--space-12)] text-[17px] text-[#2A2823]"
                                 >
                                   <span
                                     aria-hidden="true"
-                                    className="h-1 w-1 rounded-full bg-[#0B0B0C]"
+                                    className="h-1.5 w-1.5 rounded-full bg-[#0B0B0C]"
                                   />
                                   <span>{topic}</span>
                                 </li>
                               ))}
                             </ul>
 
-                            <div className="mt-4 inline-block rounded-full bg-[#0B0B0C] px-3.5 py-1.5 font-mono text-[11px] text-[#D4FF3F]">
-                              {mod.deliverable}
+                            <div className="mt-[var(--space-16)] inline-block rounded-full bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[15px] font-medium text-[#D4FF3F]">
+                              {mod.youllMake}
                             </div>
                           </div>
                         </motion.div>

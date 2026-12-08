@@ -11,25 +11,26 @@ export function FaqSection() {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section id="faq" className="relative py-24 sm:py-32">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="mb-10 flex items-center justify-between border-b border-[var(--surface-border)] pb-4">
-          <span className="font-mono text-xs tracking-[0.2em] text-[var(--surface-muted)]">
+    <section
+      id="faq"
+      className="theme-light youvo-section relative"
+    >
+      <div className="youvo-container">
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
+          <span className="youvo-mono text-[#5B574E]">
             {ACADEMY_CONFIG.faq.sectionLabel}
-          </span>
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)]">
-            CLARITY FIRST
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        {/* 5/7 split with sticky left headline column */}
+        <div className="mt-[var(--space-48)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-12 lg:gap-[var(--space-32)]">
+          <div className="lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
             <TextReveal>
-              <h2 className="font-serif text-[clamp(2.4rem,4.6vw,4rem)] leading-[0.98] tracking-[-0.03em] text-[var(--surface-fg)]">
+              <h2 className="youvo-h2 text-[#0B0B0C]">
                 {ACADEMY_CONFIG.faq.heading}
               </h2>
             </TextReveal>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--surface-muted)] sm:text-base">
+            <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
               {ACADEMY_CONFIG.faq.subheading}
             </p>
           </div>
@@ -49,9 +50,9 @@ export function FaqSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenId(isOpen ? "" : item.id)}
-                      className="flex w-full items-center justify-between gap-4 py-6 text-left transition-opacity hover:opacity-80"
+                      className="flex w-full cursor-pointer items-center justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-200 hover:bg-[#0B0B0C]/[0.04]"
                     >
-                      <span className="font-serif text-2xl tracking-tight text-[var(--surface-fg)] sm:text-[1.7rem]">
+                      <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#0B0B0C] sm:text-[20px]">
                         {item.question}
                       </span>
                       <span
@@ -59,7 +60,7 @@ export function FaqSection() {
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
                           isOpen
                             ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#D4FF3F]"
-                            : "border-[var(--surface-border)] text-[var(--surface-fg)]"
+                            : "border-[var(--surface-border)] text-[#0B0B0C]"
                         }`}
                       >
                         {isOpen ? (
@@ -98,7 +99,7 @@ export function FaqSection() {
                         }}
                         className="overflow-hidden"
                       >
-                        <p className="pb-6 pr-8 text-sm leading-relaxed text-[var(--surface-muted)] sm:text-base">
+                        <p className="youvo-prose px-[var(--space-12)] pb-[var(--space-24)] pr-[var(--space-32)] text-[17px] leading-[1.6] text-[#2A2823]">
                           {item.answer}
                         </p>
                       </motion.div>

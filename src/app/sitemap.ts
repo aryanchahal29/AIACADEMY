@@ -13,5 +13,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+    {
+      url: `${ACADEMY_CONFIG.brand.domain}/privacy`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${ACADEMY_CONFIG.brand.domain}/terms`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${ACADEMY_CONFIG.brand.domain}/refund`,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
   ];
 }

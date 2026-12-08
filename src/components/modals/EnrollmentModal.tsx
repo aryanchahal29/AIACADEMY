@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import type { CourseId } from "@/config/academy";
+import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
 import { EnrollmentForm } from "@/components/enrollment/EnrollmentForm";
 
 interface EnrollmentModalProps {
@@ -36,27 +36,29 @@ export function EnrollmentModal({
 
   if (!open) return null;
 
+  const isOpen = ACADEMY_CONFIG.cohort.isOpen;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="enroll-modal-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#0B0B0C]/85 p-4 backdrop-blur-sm"
+      className="theme-dark fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#0B0B0C]/85 p-[var(--space-16)] backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative my-auto w-full max-w-2xl rounded-[2rem] border border-[#F3EFE6]/16 bg-[#0B0B0C] p-6 text-[#F3EFE6] shadow-2xl sm:p-8">
-        <div className="mb-6 flex items-start justify-between gap-4 border-b border-[#F3EFE6]/12 pb-4">
+      <div className="relative my-auto w-full max-w-2xl rounded-[var(--radius-card)] border border-[#F3EFE6]/16 bg-[#0B0B0C] p-[var(--space-24)] text-[#F3EFE6] shadow-2xl md:p-[40px]">
+        <div className="mb-[var(--space-24)] flex items-start justify-between gap-[var(--space-16)] border-b border-[#F3EFE6]/12 pb-[var(--space-16)]">
           <div>
-            <span className="font-mono text-[10px] tracking-[0.2em] text-[#D4FF3F]">
-              YOUVO AI ACADEMY • COHORT REGISTRATION
+            <span className="youvo-mono text-[#D4FF3F]">
+              {ACADEMY_CONFIG.brand.fullName}
             </span>
             <h2
               id="enroll-modal-title"
-              className="mt-1 font-serif text-3xl tracking-tight sm:text-4xl"
+              className="mt-[var(--space-4)] font-serif text-[32px] leading-tight tracking-[-0.015em]"
             >
-              Reserve your seat
+              {isOpen ? "Enroll in the next cohort" : "Join the waitlist"}
             </h2>
           </div>
 

@@ -4,21 +4,54 @@
   /* Core Brand Palette */
   --ink-black: #0b0b0c;
   --ivory: #f3efe6;
-  --stone-dark: #a8a298;
-  --stone-light: #57534c;
   --accent-volt: #d4ff3f;
+
+  /* Exact Contrast Palette */
+  --ink-body: #2a2823;
+  --ink-secondary: #4a463f;
+  --ink-label: #5b574e;
+  --ivory-body: #f3efe6;
+  --ivory-secondary: #c9c5ba;
+  --ivory-label: #b5b1a6;
+
+  /* 8px Base Spacing Scale Tokens */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+  --space-96: 96px;
+  --space-128: 128px;
+
+  /* One Container & One-Sided Section Spacing */
+  --container-max: 1280px;
+  --container-px: clamp(20px, 5vw, 72px);
+  --section-pt: clamp(80px, 9vw, 128px);
+  --nav-height: 64px;
+  --nav-h: calc(var(--nav-height) + var(--space-16));
+  --radius-card: 32px;
+  --radius-panel: 20px;
+
+  /* Motion Token */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Scroll-Linked Theme Variables (0 = Power / Dark, 1 = Intelligence / Ivory) */
   --theme-progress: 0;
   --surface-bg: #0b0b0c;
   --surface-fg: #f3efe6;
-  --surface-muted: #a8a298;
-  --surface-border: rgba(243, 239, 230, 0.14);
+  --surface-muted: #c9c5ba;
+  --surface-label: #b5b1a6;
+  --surface-border: rgba(243, 239, 230, 0.16);
   --surface-card: #141417;
   --surface-card-elevated: #19191d;
-  --nav-bg: rgba(15, 15, 18, 0.78);
+  --nav-bg: rgba(14, 14, 17, 0.94);
   --nav-fg: #f3efe6;
-  --nav-border: rgba(243, 239, 230, 0.16);
+  --nav-border: rgba(243, 239, 230, 0.18);
 }
 
 @theme inline {
@@ -29,11 +62,10 @@
   --color-ink: #0b0b0c;
   --color-ivory: #f3efe6;
   --color-volt: #d4ff3f;
-  --color-stone: #57534c;
 }
 
 html {
-  scroll-padding-top: 6.5rem;
+  scroll-padding-top: calc(var(--nav-height) + 24px);
   background-color: var(--ink-black);
   color: var(--ivory);
 }
@@ -42,15 +74,98 @@ body {
   background-color: var(--surface-bg);
   color: var(--surface-fg);
   font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.6;
   overflow-x: clip;
   transition: background-color 80ms linear, color 80ms linear;
 }
 
-/* Custom high-contrast dual focus indicator across light and dark sections */
+/* Native Cursors Strictly Enforced */
+a,
+button,
+[role="button"],
+[role="tab"],
+select {
+  cursor: pointer;
+}
+
+input,
+textarea {
+  cursor: text;
+}
+
+/* Shared Layout Primitives */
+.youvo-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-px);
+}
+
+/* Section padding on ONE side only (top), avoiding double padding between sections */
+.youvo-section {
+  padding-top: var(--section-pt);
+  padding-bottom: 0;
+  scroll-margin-top: calc(var(--nav-height) + 24px);
+}
+
+.youvo-section-last {
+  padding-top: var(--section-pt);
+  padding-bottom: var(--section-pt);
+  scroll-margin-top: calc(var(--nav-height) + 24px);
+}
+
+/* Typography Scale (Minimums: Body 18px, Card 17px, Meta 15px, Glass sub 14px, Mono 13px) */
+.youvo-h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 5.6vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+
+.youvo-h3-serif {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 3vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.youvo-h3-sans {
+  font-family: var(--font-sans);
+  font-size: clamp(24px, 2.2vw, 28px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.youvo-prose {
+  max-width: 62ch;
+}
+
+.youvo-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+}
+
+/* Theme-aware Keyboard Focus Indicators (2px outline, 3px offset) */
 :focus-visible {
   outline: 2px solid var(--accent-volt);
   outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(11, 11, 12, 0.8);
+}
+
+.theme-light :focus-visible,
+.theme-light:focus-visible {
+  outline: 2px solid var(--ink-black);
+  outline-offset: 3px;
+}
+
+.theme-dark :focus-visible,
+.theme-dark:focus-visible {
+  outline: 2px solid var(--accent-volt);
+  outline-offset: 3px;
 }
 
 /* Text selection */
@@ -59,35 +174,14 @@ body {
   color: #0b0b0c;
 }
 
-/* Subtle editorial film-grain overlay (SVG turbulence data URI, zero external request) */
+/* Subtle film-grain overlay */
 .film-grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 180px 180px;
 }
 
-/* Marquee animation — GPU composited */
-@keyframes youvo-marquee {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: youvo-marquee 34s linear infinite;
-}
-
-.marquee-wrapper:hover .animate-marquee,
-.marquee-wrapper:focus-within .animate-marquee {
-  animation-play-state: paused;
-}
-
-/* Rotating circular badge */
+/* Rotating circular badge (text ring only, centered, paused on hover) */
 @keyframes youvo-spin-slow {
   from {
     transform: rotate(0deg);
@@ -97,33 +191,43 @@ body {
   }
 }
 
-.animate-spin-slow {
-  animation: youvo-spin-slow 24s linear infinite;
+.badge-spin-group {
+  transform-origin: 80px 80px;
+  animation: youvo-spin-slow 28s linear infinite;
 }
 
-.badge-rotator:hover .animate-spin-slow {
+.badge-rotator:hover .badge-spin-group {
   animation-play-state: paused;
 }
 
-/* Hide default cursor only when custom fine-pointer cursor is active */
-@media (pointer: fine) {
-  html.has-custom-cursor,
-  html.has-custom-cursor * {
-    cursor: none !important;
+/* Intro wordmark line sweep */
+@keyframes youvo-volt-sweep {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
   }
+  50% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  51% {
+    transform-origin: right;
+  }
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+
+.animate-volt-sweep {
+  animation: youvo-volt-sweep 0.9s var(--ease-editorial) forwards;
 }
 
 /* Respect prefers-reduced-motion globally */
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
-  .animate-spin-slow {
+  .badge-spin-group,
+  .animate-volt-sweep {
     animation: none !important;
-  }
-
-  .animate-marquee {
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: center;
   }
 
   html {

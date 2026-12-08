@@ -2,46 +2,33 @@
  * ============================================================================
  * YOUVO AI ACADEMY — CENTRAL CONTENT & CONFIGURATION FILE
  * ============================================================================
- * Edit this file to update ALL copy, prices, durations, syllabus modules,
- * instructor details, portrait image paths, stats, testimonials, FAQs,
- * social links, and payment gateway settings across the entire site.
+ * Edit all text, cohort status, dates, seat limits, pricing, syllabus modules,
+ * instructor details, example/student projects, FAQs, and legal details here.
  *
- * Tips for editing:
- * - Search for "[Placeholder]" or "PLACEHOLDER" to find every slot waiting
- *   for your real numbers, bio, testimonials, and pricing.
- * - Put your real instructor portrait or student project screenshots inside
- *   `public/images/` and update the image paths below (e.g. "/images/me.jpg").
+ * Set NEXT_PUBLIC_DRAFT_MODE=true in `.env.local` while filling out drafts.
+ * Leave it unset or false in production so dev hints never appear to visitors.
  * ============================================================================
  */
+
+export const IS_DRAFT_MODE = process.env.NEXT_PUBLIC_DRAFT_MODE === "true";
 
 export type CourseId = "essentials" | "mastery";
 
 export interface HeroFloatingCard {
   id: string;
-  index: string;
   label: string;
   sublabel: string;
-  iconName: "terminal" | "layers" | "workflow" | "bot" | "database";
-  /** Desktop positioning offset in percentage around the 3D centerpiece */
+  iconName: "terminal" | "layers" | "workflow" | "bot";
+  /** Positioned strictly in outer corners >=24px clear of The Orbit sphere and ring */
   positionClass: string;
-  /** Depth parallax multiplier (higher = moves more with pointer) */
   depth: number;
-  /** Drift animation phase offset in seconds */
   floatDelay: number;
 }
 
-export interface StatCounterItem {
+export interface FactCounterItem {
   id: string;
-  /** Numeric target used for the animated counter */
-  numericTarget: number;
-  /** Prefix or suffix shown with the counter */
-  prefix?: string;
-  suffix: string;
-  /** Optional raw placeholder display if you prefer "[X]+" over a number */
-  placeholderDisplay?: string;
+  valueDisplay: string;
   label: string;
-  note: string;
-  isPlaceholder: boolean;
 }
 
 export interface CourseConfig {
@@ -49,50 +36,62 @@ export interface CourseConfig {
   number: string;
   badge: string;
   title: string;
-  subtitle: string;
+  tagline: string;
   audience: string;
+  notForYouNote?: string;
   prerequisite: string | null;
   duration: string;
   format: string;
-  scheduleNote: string;
+  nextStartDate: string;
+  inclusionsLine: string;
+  refundLine: string;
+  paymentOptionsLine: string;
   priceDisplay: string;
-  /** Numeric price in smallest currency unit or standard unit for payment gateway integration */
   priceInr: number;
   priceUsd: number;
-  isPricePlaceholder: boolean;
   outcomes: string[];
   ctaLabel: string;
-  accentNote: string;
 }
 
 export interface CurriculumModule {
   id: string;
   week: string;
   title: string;
-  summary: string;
-  deliverable: string;
+  description: string;
+  youllMake: string;
   topics: string[];
 }
 
 export interface MethodStep {
   number: string;
-  tag: string;
+  label: string;
   title: string;
   description: string;
-  artifactLabel: string;
-  artifactDetail: string;
+  detail: string;
   iconName: "video" | "code" | "users" | "award";
 }
 
-export interface StudentShowcasePlaceholder {
+export interface ExampleProjectItem {
   id: string;
-  tag: string;
   courseLabel: string;
   title: string;
-  description: string;
+  problem: string;
+  tools: string;
+  whatYouLearn: string;
+  mediaSlotNote: string;
+  imagePath: string | null;
+}
+
+export interface StudentWorkItem {
+  id: string;
+  courseLabel: string;
+  title: string;
+  summary: string;
   quote: string;
-  authorLabel: string;
-  isPlaceholder: boolean;
+  studentName: string;
+  studentRole: string;
+  projectUrl?: string;
+  imagePath?: string;
 }
 
 export interface FaqItem {
@@ -106,25 +105,35 @@ export const ACADEMY_CONFIG = {
     name: "YouVo",
     subname: "AI ACADEMY",
     fullName: "YouVo AI Academy",
-    tagline: "Where power meets intelligence",
-    domain: "https://youvo.ai", // [Placeholder] Replace with your production domain
-    contactEmail: "hello@youvo.ai", // [Placeholder] Replace with your support email
+    tagline: "Live AI courses, from your first prompt to a shipped product.",
+    domain: "https://youvo.ai",
+    contactEmail: "hello@youvo.ai",
+    whatsappUrl: "https://wa.me/910000000000", // Replace with your WhatsApp number link
     copyrightYear: "2026",
+  },
+
+  /** Toggle cohortOpen to false to switch all CTAs & enrollment form to "Join waitlist" mode */
+  cohort: {
+    isOpen: true,
+    freeIntroSession: {
+      enabled: true,
+      label: "Not ready? Join the free intro session",
+      href: "#courses",
+    },
   },
 
   seo: {
     title: "YouVo AI Academy — Where Power Meets Intelligence",
     description:
-      "Learn AI the way it is actually used, from your first prompt to products you ship. Two focused courses for complete beginners and technical builders.",
+      "Two live courses. In AI Essentials you learn to use AI properly, no code needed. In AI Mastery you learn to build with it and ship.",
     keywords: [
       "YouVo AI Academy",
       "AI Essentials",
       "AI Mastery",
-      "Learn AI",
-      "Prompt Engineering",
-      "Build AI Agents",
-      "RAG Systems",
-      "LLM Engineering",
+      "Live AI courses",
+      "Prompt engineering",
+      "RAG chatbot",
+      "AI agents",
     ],
   },
 
@@ -136,414 +145,413 @@ export const ACADEMY_CONFIG = {
       { label: "Instructor", href: "#instructor" },
       { label: "FAQ", href: "#faq" },
     ],
-    ctaLabel: "Enroll now",
+    ctaLabel: "Enroll",
+    waitlistLabel: "Join waitlist",
   },
 
   hero: {
-    eyebrow: "COHORT ENROLLMENT OPEN • TWO TRACKS",
+    eyebrow: "[Founding cohort · starts DD Mon · N seats]",
     headlineLine1: "Where power",
     headlineLine2Prefix: "meets ",
     headlineLine2Italic: "intelligence.",
     subheadline:
-      "Learn AI the way it's actually used, from your first prompt to products you ship. Two courses. One clear path.",
-    primaryCta: "Explore courses",
+      "Two live courses. In AI Essentials you learn to use AI properly, no code needed. In AI Mastery you learn to build with it and ship.",
+    primaryCta: "See the courses",
     secondaryCta: "Watch intro",
-    trustLine: "Join [X]+ learners", // [Placeholder] Replace [X] with verified learner count
-    trustSubnote: "Live cohorts • Direct builder feedback",
+    trustRow: "Small live cohorts · Max [N] seats · Taught by [Your name]",
     rotatingBadgeText: "LEARN AI • BUILD AI • LEAD WITH AI • ",
     introModal: {
-      eyebrow: "00 — ACADEMY OVERVIEW",
+      eyebrow: "00 — Intro",
       title: "Inside YouVo AI Academy",
-      /** Optional YouTube/Vimeo/Loom embed URL (e.g., "https://www.youtube.com/embed/VIDEO_ID") */
+      /** Optional YouTube/Vimeo/Loom embed URL (e.g. "https://www.youtube.com/embed/VIDEO_ID") */
       videoEmbedUrl: null as string | null,
-      description:
-        "[Placeholder: Set hero.introModal.videoEmbedUrl inside src/config/academy.ts to embed your welcome video automatically.]",
+      draftHint:
+        "Draft note: Set hero.introModal.videoEmbedUrl in src/config/academy.ts to embed a 60–90 second welcome video.",
       highlights: [
-        "Why we split the curriculum into Essentials (no code) and Mastery (production builds)",
-        "How live teardowns replace passive pre-recorded slides",
-        "What you will actually walk away with after your capstone demo",
+        "Why I split the academy into Essentials (no code) and Mastery (shipping products)",
+        "How every live session ends with a working project instead of passive slides",
+        "How your assignments and capstone get direct feedback",
       ],
     },
     floatingCards: [
       {
         id: "prompt-engineering",
-        index: "01",
-        label: "Prompt Engineering",
-        sublabel: "Structured mental models",
+        label: "Prompt engineering",
+        sublabel: "Reusable patterns",
         iconName: "terminal",
-        positionClass: "top-[10%] left-[4%] xl:left-[2%]",
-        depth: 22,
+        positionClass: "top-0 left-0",
+        depth: 10,
         floatDelay: 0,
       },
       {
         id: "build-ai-apps",
-        index: "02",
-        label: "Build AI Apps",
-        sublabel: "APIs, RAG & real UI",
+        label: "Build AI apps",
+        sublabel: "APIs, RAG and apps",
         iconName: "layers",
-        positionClass: "top-[14%] right-[3%] xl:right-[2%]",
-        depth: 30,
-        floatDelay: 1.2,
+        positionClass: "top-0 right-0",
+        depth: 12,
+        floatDelay: 1.1,
       },
       {
         id: "automation",
-        index: "03",
         label: "Automation",
-        sublabel: "n8n & no-code pipelines",
+        sublabel: "No-code workflows",
         iconName: "workflow",
-        positionClass: "bottom-[22%] left-[2%] xl:left-[0%]",
-        depth: 18,
-        floatDelay: 2.4,
+        positionClass: "bottom-0 left-0",
+        depth: 10,
+        floatDelay: 2.2,
       },
       {
         id: "ai-agents",
-        index: "04",
-        label: "AI Agents",
-        sublabel: "Tool use & guardrails",
+        label: "AI agents",
+        sublabel: "Tools and guardrails",
         iconName: "bot",
-        positionClass: "bottom-[14%] right-[4%] xl:right-[3%]",
-        depth: 26,
+        positionClass: "bottom-0 right-0",
+        depth: 12,
         floatDelay: 0.7,
       },
     ] satisfies HeroFloatingCard[],
   },
 
   toolsMarquee: {
-    label: "TOOLS & SYSTEMS TAUGHT ACROSS BOTH TRACKS",
+    label: "What you'll work with",
     items: [
       "ChatGPT",
       "Claude",
       "Gemini",
-      "Python",
-      "REST APIs",
-      "LangChain",
-      "LangGraph",
-      "n8n",
-      "RAG Pipelines",
-      "Vector Databases",
-      "Structured Outputs",
-      "AI Agents",
       "Prompt Systems",
-      "Evaluation & Guardrails",
-      "Production Deployment",
+      "n8n Automation",
+      "Python",
+      "LLM APIs",
+      "RAG Pipelines",
+      "Vector Search",
+      "AI Agents",
+      "Evaluations",
+      "Deployment",
     ],
   },
 
-  whyYouVo: {
-    sectionLabel: "01 — PHILOSOPHY",
+  approach: {
+    sectionLabel: "01 — Approach",
     statementWords: [
-      { text: "Most", italic: false },
       { text: "AI", italic: false },
-      { text: "courses", italic: false },
-      { text: "hand", italic: false },
-      { text: "you", italic: false },
-      { text: "fragile", italic: true },
-      { text: "prompt", italic: false },
-      { text: "cheatsheets", italic: false },
-      { text: "that", italic: false },
-      { text: "age", italic: false },
-      { text: "out", italic: false },
-      { text: "in", italic: false },
-      { text: "three", italic: false },
-      { text: "weeks.", italic: false },
-      { text: "We", italic: false },
+      { text: "tools", italic: false },
+      { text: "change", italic: false },
+      { text: "every", italic: false },
+      { text: "month.", italic: false },
+      { text: "The", italic: false },
+      { text: "thinking", italic: true },
+      { text: "behind", italic: false },
+      { text: "them", italic: false },
+      { text: "doesn't.", italic: false },
+      { text: "I", italic: false },
       { text: "teach", italic: false },
-      { text: "first-principles", italic: true },
-      { text: "clarity:", italic: true },
       { text: "how", italic: false },
+      { text: "these", italic: false },
       { text: "models", italic: false },
-      { text: "reason,", italic: false },
+      { text: "work,", italic: false },
       { text: "where", italic: false },
-      { text: "they", italic: false },
-      { text: "fail,", italic: false },
+      { text: "they", italic: true },
+      { text: "break,", italic: true },
       { text: "and", italic: false },
       { text: "how", italic: false },
       { text: "to", italic: false },
-      { text: "ship", italic: true },
-      { text: "systems", italic: false },
+      { text: "build", italic: false },
+      { text: "things", italic: false },
       { text: "you", italic: false },
-      { text: "control.", italic: false },
+      { text: "can", italic: false },
+      { text: "trust.", italic: true },
     ],
-    approachHeading: "An honest approach to learning AI",
-    approachBody:
-      "You do not need hype, a 200-tool directory, or vague promises. Every session is built around real tasks: writing clearly with models, wiring automations that save hours each week, and engineering reliable AI software with strict boundaries and evaluations.",
-    stats: [
+    cardTitle: "How the classes run",
+    cardBody:
+      "Every session starts with a real task and ends with something you made: a prompt library, an automation, an assistant, a deployed app. I build it live, mistakes included. Then you build yours and I review it.",
+    facts: [
       {
-        id: "stat-learners",
-        numericTarget: 0,
-        suffix: "+",
-        placeholderDisplay: "[X]+",
-        label: "Learners trained",
-        note: "[Placeholder — update numericTarget in academy.ts]",
-        isPlaceholder: true,
+        id: "fact-courses",
+        valueDisplay: "2",
+        label: "courses, one path",
       },
       {
-        id: "stat-projects",
-        numericTarget: 0,
-        suffix: "+",
-        placeholderDisplay: "[Y]+",
-        label: "Capstone projects shipped",
-        note: "[Placeholder — update numericTarget in academy.ts]",
-        isPlaceholder: true,
+        id: "fact-sessions",
+        valueDisplay: "[N]",
+        label: "live sessions per course",
       },
       {
-        id: "stat-completion",
-        numericTarget: 0,
-        suffix: "%",
-        placeholderDisplay: "[Z]%",
-        label: "Cohort completion rate",
-        note: "[Placeholder — update numericTarget in academy.ts]",
-        isPlaceholder: true,
+        id: "fact-seats",
+        valueDisplay: "[N]",
+        label: "seats per cohort, so your work gets reviewed",
       },
-    ] satisfies StatCounterItem[],
+    ] satisfies FactCounterItem[],
   },
 
   courses: {
-    sectionLabel: "02 — COURSES",
+    sectionLabel: "02 — Courses",
     headingLine1: "Two courses.",
-    headingLine2Italic: "One clear trajectory.",
+    headingLine2Italic: "Start where you are.",
     subheading:
-      "Start with plain-language mastery and no-code automation, or step straight into API engineering and production AI agents.",
+      "Never gone past ChatGPT? Start with Essentials. Comfortable with basic Python? Go straight to Mastery.",
+    bridge: {
+      title: "The path",
+      description:
+        "Essentials gives you the mental model and the no-code skills. Mastery turns them into code, APIs and apps other people can use.",
+    },
     items: [
       {
         id: "essentials",
         number: "01",
-        badge: "[ BASIC ]",
+        badge: "[ Basic ]",
         title: "AI Essentials",
-        subtitle: "Think clearly, prompt reliably, and automate daily work with zero coding.",
-        audience: "For complete beginners, creators, founders, and non-technical professionals.",
+        tagline:
+          "Use AI properly and automate the boring parts of your work. No coding.",
+        audience:
+          "Students, freelancers, founders, marketers and working professionals who've tried ChatGPT and want better, more reliable results.",
+        notForYouNote:
+          "Not for you if you already call APIs from code. Start with Mastery.",
         prerequisite: null,
-        duration: "[X weeks — Placeholder]",
-        format: "Live sessions + guided labs + recordings",
-        scheduleNote: "[Next cohort date — Placeholder]",
-        priceDisplay: "[₹XX,XXX / $XXX — Placeholder]",
-        priceInr: 9999, // [Placeholder] Used by Razorpay checkout config
-        priceUsd: 149, // [Placeholder] Used by Stripe checkout config
-        isPricePlaceholder: true,
+        duration: "[N] weeks",
+        format: "Live sessions · recordings · feedback",
+        nextStartDate: "Starts [DD Mon]",
+        inclusionsLine:
+          "[N] live sessions · recordings · templates · community · certificate",
+        refundLine: "[N]-day refund window",
+        paymentOptionsLine: "UPI, cards, netbanking via Razorpay or Stripe",
+        priceDisplay: "₹[XX,XXX] / $[XXX]",
+        priceInr: 9999,
+        priceUsd: 149,
         outcomes: [
-          "Understand how ChatGPT, Claude, and Gemini actually process context and instructions",
-          "Build repeatable prompt systems for writing, research, synthesis, and visuals",
-          "Automate multi-step tasks across your inbox, docs, and spreadsheets without writing code",
-          "Spot hallucinations, protect sensitive data, and verify AI outputs reliably",
-          "Ship a personal custom AI assistant tailored to your exact workflow",
+          "Understand how ChatGPT, Claude and Gemini work well enough to predict when they'll get things wrong",
+          "Write prompts you can reuse, and build your own prompt library",
+          "Automate repetitive tasks across email, docs and spreadsheets without code",
+          "Check AI output before you trust it, and keep private data out of the wrong places",
+          "Finish with a working AI assistant built around your own job",
         ],
-        ctaLabel: "Enroll in Essentials",
-        accentNote: "No coding background needed",
+        ctaLabel: "Enroll",
       },
       {
         id: "mastery",
         number: "02",
-        badge: "[ ADVANCED ]",
+        badge: "[ Advanced ]",
         title: "AI Mastery",
-        subtitle: "Engineer production AI applications, RAG pipelines, and autonomous agent workflows.",
-        audience: "For developers, technical builders, and ambitious operators ready to ship real products.",
-        prerequisite: "Prerequisite: AI Essentials or equivalent familiarity with prompts and basic code.",
-        duration: "[X weeks — Placeholder]",
-        format: "Live architecture labs + code reviews + recordings",
-        scheduleNote: "[Next cohort date — Placeholder]",
-        priceDisplay: "[₹XX,XXX / $XXX — Placeholder]",
-        priceInr: 24999, // [Placeholder] Used by Razorpay checkout config
-        priceUsd: 349, // [Placeholder] Used by Stripe checkout config
-        isPricePlaceholder: true,
+        tagline:
+          "Build AI products that work in the real world, not just in a demo.",
+        audience:
+          "Developers and technical builders who can read basic Python or JavaScript and want to ship AI features.",
+        prerequisite:
+          "AI Essentials, or comfort reading basic Python and calling an API.",
+        duration: "[N] weeks",
+        format: "Live build labs · code reviews · recordings",
+        nextStartDate: "Starts [DD Mon]",
+        inclusionsLine:
+          "[N] live sessions · recordings · templates · community · certificate",
+        refundLine: "[N]-day refund window",
+        paymentOptionsLine: "UPI, cards, netbanking via Razorpay or Stripe",
+        priceDisplay: "₹[XX,XXX] / $[XXX]",
+        priceInr: 24999,
+        priceUsd: 349,
         outcomes: [
-          "Write clean Python for LLM orchestration, streaming, and strict JSON tool calling",
-          "Design RAG systems and private-data chatbots with strong retrieval accuracy",
-          "Build multi-step AI agents using LangGraph, n8n code nodes, and safety guardrails",
-          "Measure output quality with automated evaluations and know when fine-tuning makes sense",
-          "Deploy a full-stack AI product with latency, caching, and API cost controls",
+          "Write Python that calls LLM APIs reliably: streaming, structured output, tool use",
+          "Build a RAG (retrieval-augmented generation) chatbot over your own documents and measure how accurate it is",
+          "Build agents that take multi-step actions, with guardrails and human approval where needed",
+          "Set up evaluations so you know whether a change made things better or worse",
+          "Deploy an AI app and keep latency and API cost under control",
         ],
-        ctaLabel: "Enroll in Mastery",
-        accentNote: "Includes production repo templates",
+        ctaLabel: "Enroll",
       },
     ] satisfies CourseConfig[],
-    bridge: {
-      label: "THE PROGRESSION PATH",
-      title: "Foundation first, or straight to engineering",
-      description:
-        "Essentials builds deep intuition without syntax overhead. Mastery translates that intuition into APIs, retrieval architectures, and deployed products.",
-    },
     selector: {
-      title: "Which course is right for me?",
-      subtitle: "Answer three quick questions for an immediate track recommendation.",
+      title: "Not sure which one?",
+      subtitle: "Three questions. I'll tell you where to start.",
     },
   },
 
   curriculum: {
-    sectionLabel: "03 — CURRICULUM",
-    heading: "Every module maps to something you build.",
-    subheading:
-      "Suggested syllabus shown below. Edit every module title, deliverable, and topic inside src/config/academy.ts.",
+    sectionLabel: "03 — Curriculum",
+    heading: "What you'll learn, module by module.",
+    subheading: "Pick a course to see every module and what you'll make in it.",
     tracks: {
       essentials: [
         {
           id: "ess-m1",
-          week: "MODULE 01",
-          title: "How AI & LLMs Actually Work (In Plain Language)",
-          summary:
-            "Demystify tokens, context windows, model weights, and temperature so you stop treating AI like magic and start directing it deliberately.",
-          deliverable: "Deliverable: Model selection & failure-mode cheat sheet for your domain",
+          week: "Module 01",
+          title: "How AI actually works, in plain language",
+          description:
+            "Tokens, context windows and temperature, explained without math. You'll see why models make things up and how to stop them.",
+          youllMake:
+            "You'll make: a one-page guide to which model to use for which job.",
           topics: [
-            "Why models hallucinate and how to constrain them",
-            "Choosing between ChatGPT, Claude, and Gemini for specific tasks",
-            "Context window discipline for long documents",
+            "How ChatGPT, Claude and Gemini differ in practice",
+            "Why models invent facts and how constraints reduce mistakes",
+            "Managing context windows on long documents",
           ],
         },
         {
           id: "ess-m2",
-          week: "MODULE 02",
-          title: "Prompting That Consistently Works",
-          summary:
-            "Replace one-off trial and error with structured instruction patterns, few-shot examples, and self-critique loops.",
-          deliverable: "Deliverable: Reusable 5-part prompt library for your weekly tasks",
+          week: "Module 02",
+          title: "Prompts that work every time",
+          description:
+            "Stop rewriting prompts from scratch. Learn clear patterns for role, format, examples and self-checking so outputs stay consistent.",
+          youllMake:
+            "You'll make: a personal prompt library for your weekly work.",
           topics: [
-            "Role, constraints, context separation, and output schemas",
-            "Iterative refinement and chain-of-verification",
-            "System instructions and custom GPT / Project setup",
+            "Separating instructions, context and output rules",
+            "Giving examples so the model matches your exact format",
+            "Setting up custom system instructions and projects",
           ],
         },
         {
           id: "ess-m3",
-          week: "MODULE 03",
-          title: "AI for Writing, Research, Images & Productivity",
-          summary:
-            "Use multimodal tools to analyze dense PDFs, synthesize meetings, generate clean visual concepts, and draft in your own voice.",
-          deliverable: "Deliverable: Personal voice style guide + research synthesis workflow",
+          week: "Module 03",
+          title: "Writing, research and visual workflows",
+          description:
+            "Summarize dense reports with citations, draft in your own tone without cliché phrasing, and iterate on visuals cleanly.",
+          youllMake:
+            "You'll make: a tone guide and research synthesis workflow.",
           topics: [
-            "Capturing your writing tone without sounding generic",
-            "Source-grounded research and citation checking",
-            "Visual iteration and creative direction workflows",
+            "Capturing your real writing voice",
+            "Checking numbers, quotes and sources fast",
+            "Structuring repeatable visual concept prompts",
           ],
         },
         {
           id: "ess-m4",
-          week: "MODULE 04",
-          title: "No-Code Automation",
-          summary:
-            "Connect forms, calendars, Notion, email, and LLMs using visual automation tools like n8n so routine workflows run automatically.",
-          deliverable: "Deliverable: Live end-to-end no-code AI workflow",
+          week: "Module 04",
+          title: "Automation without code",
+          description:
+            "Connect your inbox, forms, spreadsheets and calendar to AI models using visual tools like n8n so routine tasks run automatically.",
+          youllMake:
+            "You'll make: a live no-code automation triggered by new messages or forms.",
           topics: [
-            "Triggers, webhooks, and routing logic without code",
-            "Summarizing inbound messages and drafting replies safely",
-            "Human-in-the-loop approval checkpoints",
+            "Triggers, webhooks and conditional routing without writing code",
+            "Summarizing incoming emails and drafting replies for review",
+            "Adding human approval steps before anything sends",
           ],
         },
         {
           id: "ess-m5",
-          week: "MODULE 05",
-          title: "Safe, Verifiable & Responsible AI Use",
-          summary:
-            "Keep client and company data protected while establishing fast verification habits for high-stakes decisions.",
-          deliverable: "Deliverable: Personal/team AI safety & privacy checklist",
+          week: "Module 05",
+          title: "Using AI safely",
+          description:
+            "Learn what data should never go into consumer chat tools, how privacy settings work, and how to verify outputs before sending them.",
+          youllMake:
+            "You'll make: a safety and verification checklist for yourself or your team.",
           topics: [
-            "Data privacy settings and enterprise vs consumer boundaries",
-            "Fact-checking pipelines for numbers, legal, and code outputs",
-            "Copyright, disclosure, and ethical judgment",
+            "Privacy controls across major AI tools",
+            "Spotting subtle errors in spreadsheets, drafts and summaries",
+            "Practical rules for client and company data",
           ],
         },
         {
           id: "ess-m6",
-          week: "CAPSTONE",
-          title: "Capstone: Build Your Own AI Assistant",
-          summary:
-            "Combine custom knowledge files, structured prompts, and an automated trigger into a dedicated assistant you demonstrate live.",
-          deliverable: "Capstone: Working personal AI assistant + live walkthrough",
+          week: "Capstone",
+          title: "Capstone: build your own AI assistant",
+          description:
+            "Combine your files, instructions and an automation trigger into one assistant tailored to your daily work and present it live.",
+          youllMake:
+            "You'll make: a working AI assistant built around your own job.",
           topics: [
-            "Scoping a real daily bottleneck",
+            "Picking one real bottleneck to solve end-to-end",
             "Testing edge cases and tightening instructions",
-            "Peer and instructor feedback session",
+            "Live walkthrough with feedback from me and your cohort",
           ],
         },
       ] satisfies CurriculumModule[],
       mastery: [
         {
           id: "mas-m1",
-          week: "MODULE 01",
-          title: "Python for AI Engineering",
-          summary:
-            "Practical Python patterns specifically for AI systems: async requests, Pydantic schemas, environment management, and clean API clients.",
-          deliverable: "Deliverable: Typed CLI & async batch-processing starter toolkit",
+          week: "Module 01",
+          title: "Python for AI work",
+          description:
+            "Just the Python patterns you actually need for AI apps: async calls, Pydantic schemas for strict data shapes, and clean retries.",
+          youllMake:
+            "You'll make: a typed Python starter client that handles parallel API calls.",
           topics: [
-            "Asyncio concurrency for high-throughput model calls",
-            "Pydantic validation and deterministic data parsing",
-            "Token budgeting and retry/backoff patterns",
+            "Async requests for running batch prompts fast",
+            "Pydantic models so model outputs match your schema",
+            "Timeouts, rate limits and safe retry logic",
           ],
         },
         {
           id: "mas-m2",
-          week: "MODULE 02",
+          week: "Module 02",
           title: "Working with LLM APIs",
-          summary:
-            "Go beyond chat boxes: streaming responses, structured JSON outputs, multi-provider routing, and reliable function/tool calling.",
-          deliverable: "Deliverable: Multi-provider AI service with structured output guarantees",
+          description:
+            "Move past chat interfaces. Stream tokens to a UI, force valid JSON outputs, and wire tool calling across OpenAI, Claude and Gemini.",
+          youllMake:
+            "You'll make: an API service with streaming responses and tool use.",
           topics: [
-            "OpenAI, Anthropic, and Gemini SDK architectures",
-            "Streaming server-sent events to a frontend UI",
-            "Deterministic tool-calling contracts and error recovery",
+            "Streaming responses to the browser cleanly",
+            "Structured JSON outputs without brittle regex parsing",
+            "Reliable function calling and fallback routing",
           ],
         },
         {
           id: "mas-m3",
-          week: "MODULE 03",
-          title: "RAG & Chatbots on Your Own Data",
-          summary:
-            "Build grounded retrieval systems over private docs using thoughtful chunking, hybrid search, embeddings, and reranking.",
-          deliverable: "Deliverable: Citation-backed private knowledge assistant",
+          week: "Module 03",
+          title: "RAG: chatbots that answer from your documents",
+          description:
+            "Build RAG (a chatbot that answers from your own documents) using clean chunking, embeddings, hybrid search and source citations.",
+          youllMake:
+            "You'll make: a document chatbot with source links and an accuracy report.",
           topics: [
-            "Semantic chunking vs naive fixed-window splitting",
-            "Vector stores, metadata filtering, and hybrid BM25 + dense search",
-            "Strict grounding prompts that refuse unsupported answers",
+            "Chunking documents without cutting answers in half",
+            "Combining keyword and vector search for better recall",
+            "Making the model say 'I don't know' when sources lack the answer",
           ],
         },
         {
           id: "mas-m4",
-          week: "MODULE 04",
-          title: "AI Agents & Automation",
-          summary:
-            "Design controllable agent loops with state graphs, memory, tool sandboxing, and human-approval breakpoints.",
-          deliverable: "Deliverable: Stateful multi-tool agent with n8n / LangGraph orchestration",
+          week: "Module 04",
+          title: "Agents with guardrails",
+          description:
+            "Build multi-step agents that plan, call APIs and recover from errors, with strict step limits and human approval before risky actions.",
+          youllMake:
+            "You'll make: a stateful multi-step agent with a human approval checkpoint.",
           topics: [
-            "Workflows vs autonomous loops: when to use each",
-            "LangGraph state machines and loop-prevention caps",
-            "Connecting agents to external APIs and webhooks safely",
+            "When a fixed workflow beats an autonomous loop",
+            "Step caps, loop detection and scoped tool permissions",
+            "Wiring human sign-off into n8n or LangGraph steps",
           ],
         },
         {
           id: "mas-m5",
-          week: "MODULE 05",
-          title: "Evaluation & Fine-Tuning Basics",
-          summary:
-            "Stop eyeballing outputs. Build repeatable eval harnesses, LLM-as-judge checks, and understand when fine-tuning beats prompting.",
-          deliverable: "Deliverable: Automated eval suite scoring accuracy, latency, and cost",
+          week: "Module 05",
+          title: "Evaluation: knowing if it's actually better",
+          description:
+            "Replace gut-feel prompt edits with a test dataset, retrieval metrics and automated checks, plus when fine-tuning makes sense.",
+          youllMake:
+            "You'll make: an automated evaluation script that scores accuracy and cost.",
           topics: [
-            "Golden datasets and regression testing before deploys",
-            "Retrieval precision/recall metrics for RAG",
-            "LoRA & fine-tuning decision framework vs context engineering",
+            "Building a golden test set from real edge cases",
+            "Measuring RAG retrieval quality separately from phrasing",
+            "Prompting vs RAG vs fine-tuning: a practical decision checklist",
           ],
         },
         {
           id: "mas-m6",
-          week: "MODULE 06",
-          title: "Deploying AI Apps to Production",
-          summary:
-            "Ship an accessible web interface with rate limiting, prompt-injection defense, caching, logging, and predictable unit economics.",
-          deliverable: "Deliverable: Deployed Next.js + API AI web application",
+          week: "Module 06",
+          title: "Deploying and costing an AI app",
+          description:
+            "Ship an AI web app to real users with caching, prompt-injection defenses, request logging and per-user token budgets.",
+          youllMake:
+            "You'll make: a live deployed AI web app with trace logging and cost limits.",
           topics: [
-            "Observability, trace logging, and cost alerts",
-            "Prompt injection and output sanitization",
-            "Vercel / cloud deployment and environment hardening",
+            "Caching repeated queries and picking cheaper models where safe",
+            "Defending against prompt injection and runaway token spend",
+            "Deploying with Next.js and monitoring live failures",
           ],
         },
         {
           id: "mas-m7",
-          week: "CAPSTONE",
-          title: "Capstone: Ship a Real AI Product",
-          summary:
-            "Scope, architect, evaluate, and launch a public-facing AI product or internal company tool reviewed directly by the instructor.",
-          deliverable: "Capstone: Live deployed URL, architecture breakdown, and demo day",
+          week: "Capstone",
+          title: "Capstone: ship a real AI product",
+          description:
+            "Design, build, evaluate and deploy a working AI product or internal tool, then present it on demo day with live code review.",
+          youllMake:
+            "You'll make: a shipped AI product with a live URL and eval report.",
           topics: [
-            "Architecture review before building",
-            "Live user testing and eval report",
-            "Public demo and launch checklist",
+            "Architecture sign-off before you start coding",
+            "Live evaluation run against real user queries",
+            "Final demo and deployment review",
           ],
         },
       ] satisfies CurriculumModule[],
@@ -551,174 +559,199 @@ export const ACADEMY_CONFIG = {
   },
 
   method: {
-    sectionLabel: "04 — METHOD",
-    headingLine1: "How the",
-    headingLine2Italic: "learning sticks.",
-    subheading: "Scroll to trace the four-stage loop behind every cohort.",
+    sectionLabel: "04 — Method",
+    headingLine1: "How a",
+    headingLine2Italic: "cohort runs.",
+    subheading: "Scroll to see how every week is structured.",
     steps: [
       {
         number: "01",
-        tag: "INTERACTIVE COHORTS",
+        label: "01 — Live sessions",
         title: "Live sessions",
         description:
-          "No pre-recorded walls of slides. Every concept is built live on screen with real prompts, real API traces, and direct Q&A as edge cases happen.",
-        artifactLabel: "WEEKLY CADENCE",
-        artifactDetail: "Interactive workshops + full HD recordings within hours",
+          "Every concept is built live on screen with real prompts, real API calls and real failures. Ask questions as they happen. Recordings are up within [N] hours if you miss one.",
+        detail: "Live screen-shared builds + recordings within [N] hours",
         iconName: "video",
       },
       {
         number: "02",
-        tag: "BUILD TO LEARN",
-        title: "Hands-on projects",
+        label: "02 — Projects, not homework",
+        title: "Projects, not homework",
         description:
-          "Every module concludes with a working artifact: an automation pipeline, a custom assistant, an eval suite, or a deployed AI app in your portfolio.",
-        artifactLabel: "REAL OUTPUTS",
-        artifactDetail: "Line-by-line reviews on your prompts, workflows, and code",
+          "Every module ends with something you've built: an automation, an assistant, an eval suite, a deployed app. I review it and send written feedback.",
+        detail: "Written feedback from me on every build you submit",
         iconName: "code",
       },
       {
         number: "03",
-        tag: "PEER & MENTOR ACCESS",
+        label: "03 — Community",
         title: "Community",
         description:
-          "Work alongside serious builders and curious operators. Share demos, troubleshoot blockers quickly, and trade tested playbooks between sessions.",
-        artifactLabel: "SHARED MOMENTUM",
-        artifactDetail: "Async feedback threads + live weekly office hours",
+          "A private group for your cohort to share what you're building, get unstuck and trade what works. Weekly office hours with me.",
+        detail: "Private cohort channel + weekly live office hours",
         iconName: "users",
       },
       {
         number: "04",
-        tag: "VERIFIED COMPLETION",
+        label: "04 — Certificate",
         title: "Certificate",
         description:
-          "Graduate with a verifiable YouVo AI Academy completion credential tied directly to the live capstone system you built and demonstrated.",
-        artifactLabel: "PROOF OF WORK",
-        artifactDetail: "Shareable credential + public capstone showcase entry",
+          "Finish the capstone and get a certificate with a link anyone can verify, plus your project for your portfolio.",
+        detail: "Verifiable completion link tied to your capstone project",
         iconName: "award",
       },
     ] satisfies MethodStep[],
   },
 
   instructor: {
-    sectionLabel: "05 — INSTRUCTOR",
-    eyebrow: "MEET YOUR INSTRUCTOR",
-    name: "[Your Name — Placeholder]",
-    role: "Founder & Lead Instructor, YouVo AI Academy",
-    /** Replace with "/images/instructor.jpg" once you place your photo in public/images/ */
+    sectionLabel: "05 — Instructor",
+    name: "[Your name]",
+    role: "Founder & Instructor, YouVo AI Academy",
+    /** Place your photo inside `public/images/` and set `portraitImage: "/images/me.jpg"` */
     portraitImage: null as string | null,
-    portraitAlt: "Instructor portrait placeholder for YouVo AI Academy",
-    bio: "[Placeholder bio: Write 3–4 candid sentences about your background building with AI, what you noticed people struggling with, and why you started YouVo AI Academy. Keep it concrete and grounded.]",
+    portraitAlt: "Portrait of the YouVo AI Academy instructor",
+    /** Optional 60-90s instructor intro video embed URL */
+    introVideoUrl: null as string | null,
+    bioParagraphs: [
+      "[Paragraph 1 — One concrete thing I've built: describe a real AI system, workflow, or product you built and what it actually did in practice.]",
+      "[Paragraph 2 — What I kept seeing people get wrong: explain why copy-pasted prompts and hype demos keep failing people at work.]",
+      "[Paragraph 3 — Why I started YouVo and who I teach: explain in plain words who both courses are designed for and what happens in your classes.]",
+    ],
     credentials: [
-      "[Placeholder Credential 01: e.g., Former AI Engineer / Product Builder at ___]",
-      "[Placeholder Credential 02: e.g., Built and shipped ___ production AI workflows/products]",
-      "[Placeholder Credential 03: e.g., Taught ___+ practitioners across live workshops]",
+      "[Credential 01 — Verifiable role, company, or product built]",
+      "[Credential 02 — Verifiable technical or teaching background]",
+      "[Credential 03 — Verifiable public work, talks, or open-source work]",
     ],
     quote:
-      "Power without understanding is brittle. When you grasp how these systems actually work, AI stops feeling like a slot machine and starts behaving like leverage.",
+      "Power without understanding is brittle. Once you see how these systems work, AI stops being a gamble and becomes something you can rely on.",
   },
 
+  /**
+   * Section 06 automatically switches:
+   * - When `studentWork.length > 0`, it displays real student projects + testimonials.
+   * - While `studentWork` is empty, it displays "What you'll build." with the 3 example projects below.
+   */
   showcase: {
-    sectionLabel: "06 — STUDENT WORK & FEEDBACK",
-    headingLine1: "Proof over",
-    headingLine2Italic: "promises.",
-    subheading:
-      "The slots below are clearly marked placeholders ready for real student projects and verified learner notes from your cohorts.",
-    items: [
+    sectionLabel: "06 — What you'll build",
+    exampleHeading: "What you'll build.",
+    exampleSubheading:
+      "Real projects, built live in class. Here's the kind of work you'll finish with.",
+    exampleProjects: [
       {
-        id: "work-1",
-        tag: "PROJECT PLACEHOLDER 01",
-        courseLabel: "AI ESSENTIALS",
-        title: "[Student Automation / Assistant Title — Placeholder]",
-        description:
-          "[Replace with a real student capstone screenshot, brief problem statement, and measurable time saved or workflow outcome.]",
-        quote:
-          "[Placeholder quote: Replace with a real, attributed feedback line from a verified graduate of AI Essentials.]",
-        authorLabel: "[Student Name, Role — Placeholder]",
-        isPlaceholder: true,
+        id: "ex-1",
+        courseLabel: "AI Essentials · Example project by [Your name]",
+        title: "A personal AI assistant for your own job",
+        problem:
+          "Starting from a blank chat every day means re-explaining your context, tone and format over and over.",
+        tools: "ChatGPT / Claude Projects, custom system instructions, n8n",
+        whatYouLearn:
+          "How to structure reference docs, lock in your voice, and connect a form or inbox trigger without writing code.",
+        mediaSlotNote: "Screenshot or short Loom clip slot",
+        imagePath: null,
       },
       {
-        id: "work-2",
-        tag: "PROJECT PLACEHOLDER 02",
-        courseLabel: "AI MASTERY",
-        title: "[Deployed RAG / Agent App Title — Placeholder]",
-        description:
-          "[Replace with a real graduate build: architecture stack, link to live demo or GitHub repo, and evaluation results.]",
-        quote:
-          "[Placeholder quote: Replace with a real, attributed feedback line from a verified graduate of AI Mastery.]",
-        authorLabel: "[Student Name, Role — Placeholder]",
-        isPlaceholder: true,
+        id: "ex-2",
+        courseLabel: "AI Mastery · Example project by [Your name]",
+        title:
+          "A chatbot that answers from your documents, with sources and an accuracy report",
+        problem:
+          "Out-of-the-box document bots often miss the right paragraph or invent answers that sound confident.",
+        tools: "Python, LLM APIs, hybrid vector search, eval harness",
+        whatYouLearn:
+          "Chunking, retrieval tuning, strict source citations, and how to score accuracy on a test set before shipping.",
+        mediaSlotNote: "Architecture diagram or live demo slot",
+        imagePath: null,
       },
       {
-        id: "work-3",
-        tag: "PROJECT PLACEHOLDER 03",
-        courseLabel: "AI MASTERY",
-        title: "[Internal AI Tool / Workflow Title — Placeholder]",
-        description:
-          "[Replace with a real case study showing how a learner applied n8n, APIs, or custom agents in their team or company.]",
-        quote:
-          "[Placeholder quote: Replace with a real, attributed feedback line from a verified participant.]",
-        authorLabel: "[Student Name, Role — Placeholder]",
-        isPlaceholder: true,
+        id: "ex-3",
+        courseLabel: "AI Mastery · Example project by [Your name]",
+        title: "An agent that handles a real workflow with human approval",
+        problem:
+          "Fully autonomous agents break quietly or take risky actions without warning.",
+        tools: "Python / LangGraph, tool calling, n8n webhook checkpoints",
+        whatYouLearn:
+          "Bounding agent steps, sandboxing tool calls, and pausing cleanly for human approval before anything goes live.",
+        mediaSlotNote: "Trace log or demo recording slot",
+        imagePath: null,
       },
-    ] satisfies StudentShowcasePlaceholder[],
+    ] satisfies ExampleProjectItem[],
+
+    studentHeading: "Student work.",
+    studentSubheading:
+      "Projects built and shipped by graduates across both cohorts.",
+    studentWork: [] as StudentWorkItem[],
   },
 
   faq: {
     sectionLabel: "07 — FAQ",
     heading: "Straight answers before you join.",
-    subheading: "Everything learners usually ask before picking a track.",
+    subheading:
+      "Everything learners usually ask before picking a course.",
     items: [
       {
         id: "faq-prereq",
         question: "Do I need coding experience to join?",
         answer:
-          "Not for Course 01 (AI Essentials). It is built specifically for beginners and non-technical professionals, covering core LLM thinking, prompting, and no-code automation. For Course 02 (AI Mastery), you should have completed AI Essentials or be comfortable reading basic Python/JavaScript and API concepts.",
+          "Not for AI Essentials. I designed Essentials for beginners and working professionals, so every workflow uses plain language and visual no-code tools. For AI Mastery, you should be comfortable reading basic Python or JavaScript and calling a web API, or have finished AI Essentials first.",
       },
       {
         id: "faq-schedule",
-        question: "How is the schedule structured if I work full-time?",
+        question: "What are the session timings and time zone?",
         answer:
-          "Both tracks are designed for working schedules. Live sessions run [Placeholder: e.g., twice weekly on evenings/weekends], and every session is recorded in full and uploaded the same day alongside all prompts, workflows, and code notebooks.",
+          "I run live sessions on [Days & Time, e.g. Saturdays and Sundays at 7:00 PM IST / 9:30 AM EST] so you can attend alongside a full-time job or classes. Check your course start card above for the upcoming cohort's exact schedule before enrolling.",
+      },
+      {
+        id: "faq-miss-session",
+        question: "What if I miss a live session?",
+        answer:
+          "You won't fall behind. I upload the full recording, slides, prompt templates, and code notebooks within [N] hours of every class. You can watch on your own schedule and bring any questions to weekly office hours or the cohort channel.",
+      },
+      {
+        id: "faq-extra-costs",
+        question: "What does it cost beyond tuition? (AI subscriptions, API credits)",
+        answer:
+          "For AI Essentials, free tiers of ChatGPT, Claude, or Gemini cover almost everything, though a $20/month plan on one tool is helpful. For AI Mastery, expect roughly $[5–15] in pay-as-you-go API credits during the cohort. I show you how to set hard spend caps.",
+      },
+      {
+        id: "faq-instalments",
+        question: "Can I pay in instalments, and which payment methods work?",
+        answer:
+          "Yes, you can pay by UPI, debit/credit card, or netbanking through Razorpay in INR, or international cards and Apple Pay through Stripe in USD. [Add your exact instalment note here, e.g. '2-part split payments are available at checkout or via WhatsApp before cohort start.']",
       },
       {
         id: "faq-certificate",
         question: "Do I receive a certificate?",
         answer:
-          "Yes. Completing the weekly labs and presenting your final capstone project earns a verifiable YouVo AI Academy completion certificate you can link on LinkedIn or attach to your portfolio.",
+          "Yes. Once you complete your weekly project submissions and present your final capstone project, I issue a verifiable YouVo AI Academy certificate with a shareable link you can add to your portfolio or LinkedIn profile.",
       },
       {
         id: "faq-refund",
         question: "What is your refund policy?",
         answer:
-          "[Placeholder: Define your exact refund window here — for example: 'If you attend the first week of live sessions and feel the course is not the right fit, write to us within 7 days of cohort start for a full refund, no awkward questions asked.']",
+          "I offer a [N]-day refund window starting from day one of the cohort. Attend the first sessions, try the first build, and if you feel the course is not right for you, email me within [N] days for a full refund.",
       },
       {
         id: "faq-language",
         question: "What language are the classes taught in?",
         answer:
-          "All live sessions, materials, and community Q&A are conducted in clear, plain-spoken English with zero unnecessary jargon.",
+          "I teach every live session, review, and office hour in clear, plain English. Whenever technical terms like tokens, embeddings, or RAG come up, I explain what they mean in plain words before using them.",
       },
       {
         id: "faq-support",
-        question: "What support do I get if I get stuck between live sessions?",
+        question: "What support do I get between live sessions?",
         answer:
-          "You get direct access to our cohort community channels plus weekly office hours where you can share your screen, debug an n8n node or Python script, and get concrete feedback on your capstone.",
-      },
-      {
-        id: "faq-upgrade",
-        question: "Can I start with AI Essentials and upgrade to AI Mastery later?",
-        answer:
-          "[Placeholder: Specify your upgrade credit policy — for example: 'Yes. Essentials alumni can upgrade to the next AI Mastery cohort and apply their Essentials tuition toward Mastery.']",
+          "You get access to a private cohort channel where I answer questions directly, plus weekly live office hours for screen-sharing and debugging. Whenever you submit a project, I review what you built and send written feedback.",
       },
     ] satisfies FaqItem[],
   },
 
   finalCta: {
-    eyebrow: "08 — ENROLLMENT",
+    eyebrow: "08 — Enrollment",
     headlineStart: "Your ",
     headlineItalic: "move.",
     subline:
-      "Choose your track, reserve a seat in the upcoming cohort, and start building systems that hold up in the real world.",
+      "Essentials starts [date]. Mastery starts [date]. [N] seats each.",
+    reassurance: "[N]-day refund · Live + recordings · Certificate",
   },
 
   footer: {
@@ -730,10 +763,15 @@ export const ACADEMY_CONFIG = {
     ],
   },
 
+  legal: {
+    lastUpdated: "[DD Mon YYYY]",
+    entityName: "YouVo AI Academy",
+    refundWindowDays: "[N]",
+  },
+
   payment: {
-    /** Switch default currency display in enrollment flow */
     defaultGateway: "razorpay" as "razorpay" | "stripe",
-    razorpayLabel: "Razorpay (INR • UPI / Cards / NetBanking)",
-    stripeLabel: "Stripe (USD • Global Cards / Apple Pay)",
+    razorpayLabel: "Razorpay (INR · UPI / Cards / Netbanking)",
+    stripeLabel: "Stripe (USD · Global Cards / Apple Pay)",
   },
 } as const;

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type MutableRefObject,
+} from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,14 +15,22 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | HTMLElement | number) => void;
+  velocityRef: MutableRefObject<number>;
 }
 
-const SmoothScrollContext = createContext<SmoothScrollContextValue>({
-  scrollTo: () => {},
-});
+const SmoothScrollContext = createContext<SmoothScrollContextValue | null>(
+  null
+);
 
 export function useSmoothScroll() {
-  return useContext(SmoothScrollContext);
+  const ctx = useContext(SmoothScrollContext);
+  if (!ctx) {
+    return {
+      scrollTo: () => {},
+      velocityRef: { current: 0 } as MutableRefObject<number>,
+    };
+  }
+  return ctx;
 }
 
 export function SmoothScrollProvider({
@@ -25,6 +39,7 @@ export function SmoothScrollProvider({
   children: React.ReactNode;
 }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const velocityRef = useRef<number>(0);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
@@ -44,16 +59,23 @@ export function SmoothScrollProvider({
     });
 
     lenisRef.current = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
+
+    lenis.on("scroll", (e: { velocity?: number }) => {
+      ScrollTrigger.update();
+      if (typeof e.velocity === "number") {
+        velocityRef.current = e.velocity;
+      }
+    });
 
     const updateLenis = (time: number) => {
       lenis.raf(time * 1000);
+      // Smooth decay when Lenis isn't actively scrolling
+      velocityRef.current *= 0.94;
     };
 
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
 
-    // Refresh ScrollTrigger once fonts finish loading so pinned heights are exact
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         ScrollTrigger.refresh();
@@ -62,7 +84,6 @@ export function SmoothScrollProvider({
 
     return () => {
       gsap.ticker.remove(updateLenis);
-      lenis.off("scroll", ScrollTrigger.update);
       lenis.destroy();
       lenisRef.current = null;
     };
@@ -70,7 +91,7 @@ export function SmoothScrollProvider({
 
   const scrollTo = (target: string | HTMLElement | number) => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: -84 });
+      lenisRef.current.scrollTo(target, { offset: -88 });
       return;
     }
     if (typeof target === "string") {
@@ -84,7 +105,7 @@ export function SmoothScrollProvider({
   };
 
   return (
-    <SmoothScrollContext.Provider value={{ scrollTo }}>
+    <SmoothScrollContext.Provider value={{ scrollTo, velocityRef }}>
       {children}
     </SmoothScrollContext.Provider>
   );

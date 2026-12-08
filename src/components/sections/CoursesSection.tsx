@@ -3,7 +3,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Check, Compass, RotateCcw, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
+  Compass,
+  MessageCircle,
+  RotateCcw,
+} from "lucide-react";
 import {
   ACADEMY_CONFIG,
   type CourseConfig,
@@ -11,11 +18,12 @@ import {
 } from "@/config/academy";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { trackEvent } from "@/lib/analytics";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface CoursesSectionProps {
-  onEnroll: (courseId: CourseId) => void;
+  onEnroll: (courseId: CourseId, source?: string) => void;
 }
 
 function TiltCourseCard({
@@ -25,10 +33,69 @@ function TiltCourseCard({
 }: {
   course: CourseConfig;
   variant: "light" | "dark";
-  onEnroll: (courseId: CourseId) => void;
+  onEnroll: (courseId: CourseId, source?: string) => void;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
   const sheenRef = useRef<HTMLDivElement | null>(null);
+  const targetRotRef = useRef({ x: 0, y: 0, hovering: false });
+  const currentRotRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(el, {
+        y: 24,
+        rotateX: 6,
+        duration: 0.8,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: el,
+          start: "top 88%",
+          once: true,
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (!fine || reduced) return;
+
+    let rafId = 0;
+    const tick = () => {
+      const target = targetRotRef.current;
+      const cur = currentRotRef.current;
+      cur.x += (target.x - cur.x) * 0.14;
+      cur.y += (target.y - cur.y) * 0.14;
+
+      if (target.hovering || Math.abs(cur.x) > 0.02 || Math.abs(cur.y) > 0.02) {
+        const liftY = target.hovering ? -4 : 0;
+        card.style.transform = `perspective(1200px) translate3d(0, ${liftY}px, 0) rotateX(${cur.x.toFixed(
+          2
+        )}deg) rotateY(${cur.y.toFixed(2)}deg)`;
+      } else {
+        card.style.transform = "";
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== "mouse") return;
@@ -41,141 +108,137 @@ function TiltCourseCard({
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
 
-    const rotY = (px - 0.5) * 8;
-    const rotX = -(py - 0.5) * 8;
-
-    card.style.transform = `perspective(1100px) rotateX(${rotX.toFixed(
-      2
-    )}deg) rotateY(${rotY.toFixed(2)}deg) translateZ(0)`;
+    targetRotRef.current = {
+      y: (px - 0.5) * 12,
+      x: -(py - 0.5) * 12,
+      hovering: true,
+    };
 
     if (sheen) {
       const sheenColor =
         variant === "dark"
-          ? "rgba(212, 255, 63, 0.14)"
-          : "rgba(11, 11, 12, 0.06)";
+          ? "rgba(212, 255, 63, 0.12)"
+          : "rgba(11, 11, 12, 0.05)";
       sheen.style.opacity = "1";
-      sheen.style.background = `radial-gradient(480px circle at ${(
+      sheen.style.background = `radial-gradient(520px circle at ${(
         px * 100
       ).toFixed(1)}% ${(py * 100).toFixed(
         1
-      )}%, ${sheenColor}, transparent 70%)`;
+      )}%, ${sheenColor}, transparent 68%)`;
     }
   };
 
   const handlePointerLeave = () => {
-    if (cardRef.current) {
-      cardRef.current.style.transform =
-        "perspective(1100px) rotateX(0deg) rotateY(0deg) translateZ(0)";
-    }
+    targetRotRef.current = { x: 0, y: 0, hovering: false };
     if (sheenRef.current) {
       sheenRef.current.style.opacity = "0";
     }
   };
 
   const isDark = variant === "dark";
+  const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
+    ? course.ctaLabel
+    : ACADEMY_CONFIG.nav.waitlistLabel;
 
   return (
     <article
       ref={cardRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      data-cursor="Explore"
-      className={`relative overflow-hidden rounded-[2rem] border p-7 transition-transform duration-300 ease-out will-change-transform sm:p-9 ${
+      style={{ transformStyle: "preserve-3d" }}
+      className={`${
+        isDark ? "theme-dark" : "theme-light"
+      } relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-[var(--space-24)] transition-shadow duration-200 md:p-[40px] ${
         isDark
-          ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
-          : "border-[#0B0B0C]/15 bg-[#FAF7F0] text-[#0B0B0C]"
+          ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6] hover:shadow-[0_22px_48px_rgba(0,0,0,0.45)]"
+          : "border-[#0B0B0C]/16 bg-[#FAF7F0] text-[#2A2823] hover:shadow-[0_20px_44px_rgba(11,11,12,0.08)]"
       }`}
     >
-      {/* Dynamic pointer light reflection */}
       <div
         ref={sheenRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
       />
 
-      <div className="relative z-10 flex h-full flex-col justify-between gap-8">
+      <div
+        style={{ transformStyle: "preserve-3d" }}
+        className="relative z-10 flex h-full flex-col justify-between"
+      >
         <div>
-          {/* Top Metadata Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-current/12 pb-5">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs tracking-[0.2em] opacity-65">
-                COURSE {course.number}
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold tracking-wider ${
-                  isDark
-                    ? "bg-[#D4FF3F] text-[#0B0B0C]"
-                    : "bg-[#0B0B0C] text-[#F3EFE6]"
-                }`}
-              >
-                {course.badge}
-              </span>
-            </div>
-            <span className="font-mono text-[11px] opacity-70">
-              {course.accentNote}
+          {/* Label row (13px mono, single label) */}
+          <div
+            style={{ transform: "translateZ(18px)" }}
+            className="flex flex-wrap items-center justify-between gap-[var(--space-12)] border-b border-current/14 pb-[var(--space-16)]"
+          >
+            <span
+              className={`youvo-mono ${
+                isDark ? "text-[#B5B1A6]" : "text-[#5B574E]"
+              }`}
+            >
+              {course.number} {course.badge}
+            </span>
+            <span
+              className={`text-[15px] font-medium ${
+                isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
+              }`}
+            >
+              {course.duration} · {course.format}
             </span>
           </div>
 
-          {/* Title & Subtitle */}
-          <div className="mt-6">
-            <h3 className="font-serif text-4xl leading-none tracking-tight sm:text-5xl">
-              {course.title}
-            </h3>
-            <p
-              className={`mt-3 text-base leading-relaxed ${
-                isDark ? "text-[#A8A298]" : "text-[#57534C]"
+          {/* Label -> Title 24px */}
+          <div
+            style={{ transform: "translateZ(28px)" }}
+            className="mt-[var(--space-24)]"
+          >
+            <h3
+              className={`youvo-h3-serif ${
+                isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
               }`}
             >
-              {course.subtitle}
-            </p>
+              {course.title}
+            </h3>
           </div>
 
-          {/* Audience & Prerequisite */}
-          <div className="mt-5 space-y-2.5">
-            <p className="text-sm font-medium">{course.audience}</p>
-            {course.prerequisite && (
+          {/* Title -> Text 16px (card body 17px) */}
+          <p
+            style={{ transform: "translateZ(16px)" }}
+            className={`mt-[var(--space-16)] text-[17px] leading-[1.6] ${
+              isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
+            }`}
+          >
+            {course.tagline}
+          </p>
+
+          {/* Text -> Meta 32px */}
+          <div
+            style={{ transform: "translateZ(14px)" }}
+            className="mt-[var(--space-32)] space-y-[var(--space-16)] border-y border-current/14 py-[var(--space-24)]"
+          >
+            <p className="text-[17px] leading-[1.6]">{course.audience}</p>
+            {course.notForYouNote && (
               <p
-                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-[11px] ${
-                  isDark
-                    ? "border-[#D4FF3F]/35 bg-[#141418] text-[#D4FF3F]"
-                    : "border-[#0B0B0C]/15 bg-[#ECE6DA] text-[#0B0B0C]"
+                className={`text-[15px] font-medium ${
+                  isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{course.prerequisite}</span>
+                {course.notForYouNote}
               </p>
             )}
-          </div>
+            {course.prerequisite && (
+              <p className="rounded-[var(--radius-panel)] border border-[#D4FF3F]/30 bg-[#141418] px-[var(--space-16)] py-[var(--space-12)] text-[15px] text-[#D4FF3F]">
+                Prerequisite: {course.prerequisite}
+              </p>
+            )}
 
-          {/* Duration & Format Grid */}
-          <dl className="mt-6 grid grid-cols-1 gap-3 border-y border-current/12 py-4 sm:grid-cols-2">
-            <div>
-              <dt className="font-mono text-[10px] tracking-[0.18em] uppercase opacity-65">
-                Duration
-              </dt>
-              <dd className="mt-1 text-sm font-medium">{course.duration}</dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] tracking-[0.18em] uppercase opacity-65">
-                Format
-              </dt>
-              <dd className="mt-1 text-sm font-medium">{course.format}</dd>
-            </div>
-          </dl>
-
-          {/* Outcomes */}
-          <div className="mt-6">
-            <p className="font-mono text-[10px] tracking-[0.18em] uppercase opacity-65">
-              What you leave with
-            </p>
-            <ul className="mt-3 space-y-2.5">
+            <ul className="space-y-[var(--space-12)] pt-[var(--space-8)]">
               {course.outcomes.map((outcome) => (
                 <li
                   key={outcome}
-                  className="flex items-start gap-2.5 text-sm leading-snug"
+                  className="flex items-start gap-[var(--space-12)] text-[17px] leading-[1.55]"
                 >
                   <span
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                    className={`mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                       isDark
                         ? "bg-[#D4FF3F] text-[#0B0B0C]"
                         : "bg-[#0B0B0C] text-[#F3EFE6]"
@@ -183,7 +246,7 @@ function TiltCourseCard({
                   >
                     <Check className="h-2.5 w-2.5" aria-hidden="true" />
                   </span>
-                  <span className={isDark ? "text-[#F3EFE6]/90" : "text-[#0B0B0C]/90"}>
+                  <span className={isDark ? "text-[#F3EFE6]" : "text-[#2A2823]"}>
                     {outcome}
                   </span>
                 </li>
@@ -192,29 +255,62 @@ function TiltCourseCard({
           </div>
         </div>
 
-        {/* Price & Enroll Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-current/12 pt-6">
-          <div>
-            <span className="block font-mono text-[10px] tracking-[0.18em] uppercase opacity-65">
-              Tuition • {course.scheduleNote}
-            </span>
-            <span className="mt-1 block font-serif text-2xl tracking-tight sm:text-3xl">
-              {course.priceDisplay}
-            </span>
+        {/* Meta -> CTA 32px */}
+        <div
+          style={{ transform: "translateZ(24px)" }}
+          className="mt-[var(--space-32)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-16)]">
+            <div>
+              <span
+                className={`font-serif text-[32px] leading-none tracking-[-0.015em] ${
+                  isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
+                }`}
+              >
+                {course.priceDisplay}
+              </span>
+              <p
+                className={`mt-[var(--space-8)] text-[15px] font-medium ${
+                  isDark ? "text-[#D4FF3F]" : "text-[#2A2823]"
+                }`}
+              >
+                {course.nextStartDate}
+              </p>
+            </div>
+
+            <div style={{ transform: "translateZ(32px)" }}>
+              <MagneticButton
+                onClick={() => {
+                  trackEvent("cta_click", {
+                    location: "course_card",
+                    courseId: course.id,
+                    label: ctaLabel,
+                  });
+                  onEnroll(course.id, "course_card");
+                }}
+                wipeVariant={isDark ? "ink" : "volt"}
+                className={`inline-flex items-center rounded-full px-[var(--space-24)] py-[var(--space-16)] text-[15px] font-semibold transition-colors ${
+                  isDark
+                    ? "bg-[#D4FF3F] text-[#0B0B0C]"
+                    : "bg-[#0B0B0C] text-[#F3EFE6]"
+                }`}
+              >
+                <span>{ctaLabel}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </MagneticButton>
+            </div>
           </div>
 
-          <MagneticButton
-            onClick={() => onEnroll(course.id)}
-            cursorLabel="Enroll"
-            className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold tracking-wide transition-colors ${
-              isDark
-                ? "bg-[#D4FF3F] text-[#0B0B0C] hover:bg-[#e1ff72]"
-                : "bg-[#0B0B0C] text-[#F3EFE6] hover:bg-[#D4FF3F] hover:text-[#0B0B0C]"
+          <div
+            className={`mt-[var(--space-16)] space-y-[var(--space-4)] text-[15px] ${
+              isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
             }`}
           >
-            <span>{course.ctaLabel}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </MagneticButton>
+            <p>{course.inclusionsLine}</p>
+            <p>
+              {course.refundLine} · {course.paymentOptionsLine}
+            </p>
+          </div>
         </div>
       </div>
     </article>
@@ -228,11 +324,12 @@ type WeeklyHours = "light" | "deep";
 function CourseSelectorWidget({
   onEnroll,
 }: {
-  onEnroll: (courseId: CourseId) => void;
+  onEnroll: (courseId: CourseId, source?: string) => void;
 }) {
   const [coding, setCoding] = useState<CodingLevel | null>(null);
   const [goal, setGoal] = useState<GoalType | null>(null);
   const [hours, setHours] = useState<WeeklyHours | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const recommendation = useMemo(() => {
     if (!coding || !goal || !hours) return null;
@@ -240,41 +337,48 @@ function CourseSelectorWidget({
     if (coding === "none" && goal !== "products") {
       return {
         courseId: "essentials" as CourseId,
-        badge: "RECOMMENDED FOR YOU • COURSE 01",
-        title: "Start with AI Essentials",
+        title: "AI Essentials",
         reason:
-          "You want immediate leverage without coding overhead. Essentials builds solid LLM intuition, prompt systems, and no-code automations before any programming.",
+          "You want better, faster results and no-code automation without learning programming syntax first.",
       };
     }
 
     if (coding === "none" && goal === "products") {
       return {
         courseId: "essentials" as CourseId,
-        badge: "TWO-STEP PATH • START WITH COURSE 01",
-        title: "Begin with AI Essentials, then bridge to AI Mastery",
+        title: "Start with AI Essentials, then move into AI Mastery",
         reason:
-          "Since you have no coding background yet, starting with Essentials prevents syntax friction. Once you master prompts and workflows, you will be ready for Mastery.",
+          "Essentials builds the mental model and prompt structure first so Python and APIs click faster later.",
       };
     }
 
     if (coding === "basic" && goal === "productivity" && hours === "light") {
       return {
         courseId: "essentials" as CourseId,
-        badge: "BEST FIT FOR YOUR SCHEDULE • COURSE 01",
         title: "AI Essentials",
         reason:
-          "With 3–4 hours per week and a focus on personal productivity and automation, Essentials gives you the highest return immediately.",
+          "With 3–4 hours a week focused on personal work and automation, Essentials pays off immediately.",
       };
     }
 
     return {
       courseId: "mastery" as CourseId,
-      badge: "RECOMMENDED FOR YOU • COURSE 02",
-      title: "Go directly into AI Mastery",
+      title: "AI Mastery",
       reason:
-        "You already read or write code and want to build production systems. Mastery takes you straight through Python orchestration, RAG, agents, evals, and deployment.",
+        "You already read code and want to build RAG chatbots, guarded agents, evaluations, and shipped AI products.",
     };
   }, [coding, goal, hours]);
+
+  useEffect(() => {
+    if (recommendation) {
+      trackEvent("quiz_complete", {
+        recommendedCourse: recommendation.courseId,
+        coding: coding ?? "",
+        goal: goal ?? "",
+        hours: hours ?? "",
+      });
+    }
+  }, [recommendation, coding, goal, hours]);
 
   const reset = () => {
     setCoding(null);
@@ -282,18 +386,22 @@ function CourseSelectorWidget({
     setHours(null);
   };
 
+  const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
+    ? "Enroll"
+    : ACADEMY_CONFIG.nav.waitlistLabel;
+
   return (
-    <div className="mt-20 rounded-[2rem] border border-[var(--surface-border)] bg-[var(--surface-card)] p-6 sm:p-10">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--surface-border)] pb-6">
-        <div className="flex items-start gap-3.5">
-          <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
+    <div className="mt-[var(--space-56)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
+      <div className="flex flex-wrap items-start justify-between gap-[var(--space-16)] border-b border-[var(--surface-border)] pb-[var(--space-24)]">
+        <div className="flex items-start gap-[var(--space-16)]">
+          <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
             <Compass className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h3 className="font-serif text-3xl tracking-tight text-[var(--surface-fg)]">
+            <h3 className="youvo-h3-sans text-[#2A2823]">
               {ACADEMY_CONFIG.courses.selector.title}
             </h3>
-            <p className="mt-1 text-sm text-[var(--surface-muted)]">
+            <p className="mt-[var(--space-8)] text-[17px] text-[#4A463F]">
               {ACADEMY_CONFIG.courses.selector.subtitle}
             </p>
           </div>
@@ -303,358 +411,426 @@ function CourseSelectorWidget({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--surface-border)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--surface-fg)] transition-colors hover:bg-[#0B0B0C] hover:text-[#F3EFE6]"
+            className="inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[var(--surface-border)] px-[var(--space-16)] py-[var(--space-8)] text-[15px] font-medium text-[#2A2823] transition-colors hover:bg-[#0B0B0C] hover:text-[#F3EFE6]"
           >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reset
           </button>
         )}
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="mt-[var(--space-32)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-3">
         {/* Q1 */}
-        <fieldset className="space-y-2.5">
-          <legend className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)] uppercase">
-            01. Comfort with code
+        <fieldset className="space-y-[var(--space-12)]">
+          <legend className="text-[15px] font-semibold text-[#2A2823]">
+            1. Comfort with code
           </legend>
-          <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
             {[
               { id: "none", label: "No coding experience" },
-              { id: "basic", label: "Read basic scripts / APIs" },
-              { id: "pro", label: "Build software regularly" },
+              { id: "basic", label: "Read basic Python / JS" },
+              { id: "pro", label: "Write software regularly" },
             ].map((opt) => (
-              <button
+              <motion.button
                 key={opt.id}
                 type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 aria-pressed={coding === opt.id}
                 onClick={() => setCoding(opt.id as CodingLevel)}
-                className={`rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${
+                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
                   coding === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
-                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[var(--surface-fg)] hover:border-[#0B0B0C]/40"
+                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
                 }`}
               >
                 {opt.label}
-              </button>
+              </motion.button>
             ))}
           </div>
         </fieldset>
 
         {/* Q2 */}
-        <fieldset className="space-y-2.5">
-          <legend className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)] uppercase">
-            02. Primary outcome
+        <fieldset className="space-y-[var(--space-12)]">
+          <legend className="text-[15px] font-semibold text-[#2A2823]">
+            2. What you want to build
           </legend>
-          <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
             {[
-              { id: "productivity", label: "Master AI & no-code automation" },
-              { id: "products", label: "Build & ship AI products / agents" },
-              { id: "both", label: "Both — workflow & engineering" },
+              { id: "productivity", label: "Prompt systems & no-code automation" },
+              { id: "products", label: "APIs, RAG chatbots & AI products" },
+              { id: "both", label: "Both workflow and product builds" },
             ].map((opt) => (
-              <button
+              <motion.button
                 key={opt.id}
                 type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 aria-pressed={goal === opt.id}
                 onClick={() => setGoal(opt.id as GoalType)}
-                className={`rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${
+                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
                   goal === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
-                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[var(--surface-fg)] hover:border-[#0B0B0C]/40"
+                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
                 }`}
               >
                 {opt.label}
-              </button>
+              </motion.button>
             ))}
           </div>
         </fieldset>
 
         {/* Q3 */}
-        <fieldset className="space-y-2.5">
-          <legend className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)] uppercase">
-            03. Weekly study time
+        <fieldset className="space-y-[var(--space-12)]">
+          <legend className="text-[15px] font-semibold text-[#2A2823]">
+            3. Weekly study time
           </legend>
-          <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
             {[
               { id: "light", label: "3–4 hours / week" },
-              { id: "deep", label: "6+ hours / week (deep labs)" },
+              { id: "deep", label: "6+ hours / week" },
             ].map((opt) => (
-              <button
+              <motion.button
                 key={opt.id}
                 type="button"
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 aria-pressed={hours === opt.id}
                 onClick={() => setHours(opt.id as WeeklyHours)}
-                className={`rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors ${
+                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
                   hours === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
-                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[var(--surface-fg)] hover:border-[#0B0B0C]/40"
+                    : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
                 }`}
               >
                 {opt.label}
-              </button>
+              </motion.button>
             ))}
           </div>
         </fieldset>
       </div>
 
-      {/* Output Box */}
+      {/* Output Box with 3D rotateY Flip */}
       {recommendation ? (
-        <div
+        <motion.div
+          key={recommendation.courseId}
+          initial={
+            prefersReducedMotion
+              ? undefined
+              : { rotateY: -72, transformPerspective: 1100 }
+          }
+          animate={{ rotateY: 0 }}
+          transition={{
+            duration: prefersReducedMotion ? 0 : 0.65,
+            ease: [0.22, 1, 0.36, 1],
+          }}
           aria-live="polite"
-          className="mt-8 flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#0B0B0C] bg-[#0B0B0C] p-6 text-[#F3EFE6] sm:flex-row sm:items-center"
+          className="theme-dark mt-[var(--space-32)] flex flex-col items-start justify-between gap-[var(--space-24)] rounded-[var(--radius-panel)] border border-[#0B0B0C] bg-[#0B0B0C] p-[var(--space-24)] text-[#F3EFE6] sm:flex-row sm:items-center md:p-[var(--space-32)]"
         >
-          <div className="max-w-2xl">
-            <span className="inline-block rounded-full bg-[#D4FF3F] px-3 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#0B0B0C]">
-              {recommendation.badge}
-            </span>
-            <h4 className="mt-3 font-serif text-3xl tracking-tight">
+          <div className="max-w-xl">
+            <p className="youvo-mono text-[#D4FF3F] uppercase">
+              Recommended track
+            </p>
+            <h4 className="mt-[var(--space-8)] font-serif text-[32px] leading-tight tracking-[-0.015em] text-[#F3EFE6]">
               {recommendation.title}
             </h4>
-            <p className="mt-2 text-sm leading-relaxed text-[#A8A298]">
+            <p className="mt-[var(--space-8)] text-[17px] leading-[1.6] text-[#C9C5BA]">
               {recommendation.reason}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onEnroll(recommendation.courseId)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D4FF3F] px-6 py-3 text-sm font-semibold text-[#0B0B0C] transition-transform hover:scale-[1.03]"
-          >
-            <span>
-              {recommendation.courseId === "essentials"
-                ? "Enroll in Essentials"
-                : "Enroll in Mastery"}
-            </span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+          <div className="flex flex-wrap items-center gap-[var(--space-12)]">
+            <MagneticButton
+              onClick={() => {
+                trackEvent("cta_click", {
+                  location: "quiz_result",
+                  courseId: recommendation.courseId,
+                  label: ctaLabel,
+                });
+                onEnroll(recommendation.courseId, "quiz_result");
+              }}
+              wipeVariant="ink"
+              className="inline-flex shrink-0 items-center rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C]"
+            >
+              <span>{ctaLabel}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </MagneticButton>
+
+            <a
+              href={ACADEMY_CONFIG.brand.whatsappUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Ask me directly</span>
+            </a>
+          </div>
+        </motion.div>
       ) : (
-        <p className="mt-6 font-mono text-xs text-[var(--surface-muted)]">
-          Select all three options above to see your recommended starting course.
-        </p>
+        <div className="mt-[var(--space-24)] flex flex-wrap items-center justify-between gap-[var(--space-12)]">
+          <p className="text-[15px] text-[#4A463F]">
+            Pick all three options to see your recommended starting course.
+          </p>
+          <a
+            href={ACADEMY_CONFIG.brand.whatsappUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#2A2823] underline underline-offset-4 hover:opacity-75"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Ask me directly on WhatsApp</span>
+          </a>
+        </div>
       )}
     </div>
   );
 }
 
+const PATH_STEPS = [
+  "Mental models",
+  "No-code workflows",
+  "APIs and RAG",
+  "Shipped apps",
+] as const;
+
+type PathStage = -1 | 0 | 1 | 2 | 3 | 4;
+
+function progressToPathStage(p: number): PathStage {
+  if (p >= 0.96) return 4;
+  if (p >= 0.85) return 3;
+  if (p >= 0.6) return 2;
+  if (p >= 0.35) return 1;
+  if (p >= 0.08) return 0;
+  return -1;
+}
+
 export function CoursesSection({ onEnroll }: CoursesSectionProps) {
-  const pinSectionRef = useRef<HTMLDivElement | null>(null);
-  const pathRef = useRef<SVGPathElement | null>(null);
-  const dotEndRef = useRef<SVGCircleElement | null>(null);
-  const stepChipsRef = useRef<HTMLDivElement | null>(null);
+  const pathCardRef = useRef<HTMLDivElement | null>(null);
+  const horizontalLineRef = useRef<HTMLDivElement | null>(null);
+  const verticalLineRef = useRef<HTMLDivElement | null>(null);
+  // Default stage = 4 (all reached) so reduced-motion & no-JS always show every node reached
+  const [pathStage, setPathStage] = useState<PathStage>(4);
 
   useEffect(() => {
-    const container = pinSectionRef.current;
-    const pathEl = pathRef.current;
-    if (!container || !pathEl) return;
-
-    const length = pathEl.getTotalLength();
-    pathEl.style.strokeDasharray = `${length}`;
-    pathEl.style.strokeDashoffset = `${length}`;
+    const container = pathCardRef.current;
+    if (!container) return;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+    if (reduced) return;
 
-    if (reduced) {
-      pathEl.style.strokeDashoffset = "0";
-      return;
-    }
-
-    const mm = gsap.matchMedia();
-
-    mm.add("(min-width: 1024px)", () => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: container,
-          start: "top 22%",
-          end: "+=48%",
-          scrub: 0.7,
-          pin: true,
-          pinSpacing: true,
-        },
-      });
-
-      tl.to(pathEl, {
-        strokeDashoffset: 0,
-        ease: "none",
-        duration: 1,
-      });
-
-      if (dotEndRef.current) {
-        tl.fromTo(
-          dotEndRef.current,
-          { scale: 0.4, opacity: 0.25 },
-          { scale: 1, opacity: 1, duration: 0.25 },
-          0.78
-        );
+    const applyProgress = (p: number) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      if (horizontalLineRef.current) {
+        horizontalLineRef.current.style.transform = `scaleX(${clamped.toFixed(
+          4
+        )})`;
       }
-
-      if (stepChipsRef.current) {
-        const chips = stepChipsRef.current.querySelectorAll("span[data-step]");
-        tl.to(
-          chips,
-          {
-            opacity: 1,
-            backgroundColor: "#0B0B0C",
-            color: "#D4FF3F",
-            borderColor: "#0B0B0C",
-            stagger: 0.16,
-            duration: 0.25,
-          },
-          0.1
-        );
+      if (verticalLineRef.current) {
+        verticalLineRef.current.style.transform = `scaleY(${clamped.toFixed(
+          4
+        )})`;
       }
+      const nextStage = progressToPathStage(clamped);
+      setPathStage((prev) => (prev === nextStage ? prev : nextStage));
+    };
+
+    const st = ScrollTrigger.create({
+      trigger: container,
+      start: "top 82%",
+      end: "bottom 36%",
+      scrub: true,
+      onUpdate: (self) => applyProgress(self.progress),
     });
 
-    mm.add("(max-width: 1023px)", () => {
-      gsap.to(pathEl, {
-        strokeDashoffset: 0,
-        ease: "none",
-        scrollTrigger: {
-          trigger: container,
-          start: "top 85%",
-          end: "top 35%",
-          scrub: 0.6,
-        },
-      });
-    });
+    applyProgress(st.progress);
 
-    return () => mm.revert();
+    return () => st.kill();
   }, []);
 
   const [essentials, mastery] = ACADEMY_CONFIG.courses.items;
 
   return (
-    <section id="courses" className="relative py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="mb-10 flex items-center justify-between border-b border-[var(--surface-border)] pb-4">
-          <span className="font-mono text-xs tracking-[0.2em] text-[var(--surface-muted)]">
+    <section
+      id="courses"
+      className="theme-light youvo-section relative"
+    >
+      <div className="youvo-container">
+        {/* Identical Header Rhythm: hairline -> 48px -> headline -> 20px -> sub -> 56px -> content */}
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
+          <span className="youvo-mono text-[var(--surface-label)]">
             {ACADEMY_CONFIG.courses.sectionLabel}
-          </span>
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)]">
-            ESSENTIALS → MASTERY
           </span>
         </div>
 
-        {/* Section Heading */}
-        <div className="mb-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-7">
-            <TextReveal>
-              <h2 className="font-serif text-[clamp(2.6rem,5.5vw,4.75rem)] leading-[0.96] tracking-[-0.03em] text-[var(--surface-fg)]">
-                {ACADEMY_CONFIG.courses.headingLine1}{" "}
-                <em className="italic">
-                  {ACADEMY_CONFIG.courses.headingLine2Italic}
-                </em>
-              </h2>
-            </TextReveal>
-          </div>
-          <p className="text-base leading-relaxed text-[var(--surface-muted)] lg:col-span-5">
+        <div className="mt-[var(--space-48)]">
+          <TextReveal>
+            <h2 className="youvo-h2 text-[#2A2823]">
+              {ACADEMY_CONFIG.courses.headingLine1}{" "}
+              <em className="italic">
+                {ACADEMY_CONFIG.courses.headingLine2Italic}
+              </em>
+            </h2>
+          </TextReveal>
+          <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
             {ACADEMY_CONFIG.courses.subheading}
           </p>
         </div>
 
-        {/* Compact Pinned Progression Bridge: Connects Course 01 to Course 02 along a drawn path without clipping tall cards */}
-        <div
-          ref={pinSectionRef}
-          className="mb-12 rounded-[2rem] border border-[var(--surface-border)] bg-[var(--surface-card)] p-6 sm:p-8"
-        >
-          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-            <div className="max-w-lg">
-              <span className="font-mono text-[10px] tracking-[0.2em] text-[var(--surface-muted)]">
-                {ACADEMY_CONFIG.courses.bridge.label}
-              </span>
-              <h3 className="mt-1 font-serif text-2xl tracking-tight text-[var(--surface-fg)] sm:text-3xl">
+        {/* 56px below subtext -> Content */}
+        <div className="mt-[var(--space-56)]">
+          {/* "The path" Card: Full-width Scroll Stepper */}
+          <div
+            ref={pathCardRef}
+            className="mb-[var(--space-32)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] md:p-[40px]"
+          >
+            <div className="max-w-2xl">
+              <h3 className="youvo-h3-sans text-[#0B0B0C]">
                 {ACADEMY_CONFIG.courses.bridge.title}
               </h3>
-              <p className="mt-1.5 text-sm text-[var(--surface-muted)]">
+              <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#2A2823]">
                 {ACADEMY_CONFIG.courses.bridge.description}
               </p>
             </div>
 
-            <div
-              ref={stepChipsRef}
-              className="flex flex-wrap items-center gap-2 font-mono text-[11px]"
-            >
-              {["01 Intuition", "Prompt Systems", "APIs & RAG", "02 Production"].map(
-                (label) => (
-                  <span
-                    key={label}
-                    data-step
-                    className="rounded-full border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] px-3.5 py-1.5 text-[var(--surface-fg)] opacity-60 transition-colors"
-                  >
-                    {label}
-                  </span>
-                )
-              )}
+            {/* Desktop Horizontal Stepper */}
+            <div className="mt-[var(--space-32)] hidden md:block">
+              <div className="mb-[var(--space-16)] flex items-center justify-between text-[15px] font-semibold text-[#0B0B0C]">
+                <span>01 AI Essentials</span>
+                <span>02 AI Mastery</span>
+              </div>
+
+              <div className="relative w-full">
+                {/* Base line: 1.5px #2A2823 at 35% spanning full inner width */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[6.25px] right-0 left-0 h-[1.5px] bg-[#2A2823]/35"
+                />
+                {/* Active Ink line: 2px #0B0B0C scaleX tied to scroll progress */}
+                <div
+                  ref={horizontalLineRef}
+                  aria-hidden="true"
+                  style={{ transform: "scaleX(1)" }}
+                  className="pointer-events-none absolute top-[6px] right-0 left-0 h-[2px] origin-left bg-[#0B0B0C]"
+                />
+
+                <ol className="relative z-10 grid w-full grid-cols-4 gap-4">
+                  {PATH_STEPS.map((label, idx) => {
+                    const isReached = pathStage === 4 || (pathStage > idx && pathStage !== -1);
+                    const isCurrent = pathStage === idx;
+
+                    const nodeClass = isCurrent
+                      ? "bg-[#D4FF3F] border-2 border-[#0B0B0C]"
+                      : isReached
+                      ? "bg-[#0B0B0C] border-2 border-[#0B0B0C]"
+                      : "bg-[#F3EFE6] border-[1.5px] border-[#2A2823]";
+
+                    const labelClass =
+                      isReached || isCurrent
+                        ? "font-semibold text-[#0B0B0C]"
+                        : "font-medium text-[#2A2823]";
+
+                    return (
+                      <li
+                        key={label}
+                        className="flex flex-col items-center text-center"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
+                        />
+                        <span
+                          className={`mt-[var(--space-12)] font-sans text-[16px] leading-[1.35] transition-colors duration-200 ${labelClass}`}
+                        >
+                          {label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+
+            {/* Mobile Vertical Stepper */}
+            <div className="mt-[var(--space-32)] md:hidden">
+              <div className="mb-[var(--space-16)] flex items-center justify-between text-[15px] font-semibold text-[#0B0B0C]">
+                <span>01 AI Essentials</span>
+                <span>02 AI Mastery</span>
+              </div>
+
+              <div className="relative pl-[28px]">
+                {/* Vertical track line */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[7px] bottom-[7px] left-[6.25px] w-[1.5px] bg-[#2A2823]/35"
+                />
+                {/* Vertical Ink active line */}
+                <div
+                  ref={verticalLineRef}
+                  aria-hidden="true"
+                  style={{ transform: "scaleY(1)" }}
+                  className="pointer-events-none absolute top-[7px] bottom-[7px] left-[6px] w-[2px] origin-top bg-[#0B0B0C]"
+                />
+
+                <ol className="flex flex-col gap-[var(--space-20)]">
+                  {PATH_STEPS.map((label, idx) => {
+                    const isReached = pathStage === 4 || (pathStage > idx && pathStage !== -1);
+                    const isCurrent = pathStage === idx;
+
+                    const nodeClass = isCurrent
+                      ? "bg-[#D4FF3F] border-2 border-[#0B0B0C]"
+                      : isReached
+                      ? "bg-[#0B0B0C] border-2 border-[#0B0B0C]"
+                      : "bg-[#F3EFE6] border-[1.5px] border-[#2A2823]";
+
+                    const labelClass =
+                      isReached || isCurrent
+                        ? "font-semibold text-[#0B0B0C]"
+                        : "font-medium text-[#2A2823]";
+
+                    return (
+                      <li
+                        key={label}
+                        className="relative flex min-h-[24px] items-center"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute -left-[28px] top-[5px] z-10 h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
+                        />
+                        <span
+                          className={`font-sans text-[16px] leading-[1.4] transition-colors duration-200 ${labelClass}`}
+                        >
+                          {label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
             </div>
           </div>
 
-          <div className="mt-6 w-full">
-            <div className="mb-2 flex items-center justify-between font-mono text-[11px] font-medium text-[var(--surface-fg)]">
-              <span>01 — AI ESSENTIALS [BASIC]</span>
-              <span>02 — AI MASTERY [ADVANCED]</span>
+          {/* Two Equal-Height 3D Cards */}
+          <div className="grid grid-cols-1 items-stretch gap-[var(--space-24)] lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <TiltCourseCard
+                course={essentials}
+                variant="light"
+                onEnroll={onEnroll}
+              />
             </div>
-            <svg
-              viewBox="0 0 1000 54"
-              className="h-11 w-full overflow-visible"
-              aria-hidden="true"
-            >
-              {/* Faint guide track */}
-              <path
-                d="M 14 27 C 250 27, 340 8, 500 27 C 660 46, 750 27, 986 27"
-                fill="none"
-                stroke="currentColor"
-                strokeOpacity="0.16"
-                strokeWidth="1.5"
-                strokeDasharray="4 6"
-                className="text-[var(--surface-fg)]"
+
+            <div className="lg:col-span-6">
+              <TiltCourseCard
+                course={mastery}
+                variant="dark"
+                onEnroll={onEnroll}
               />
-              {/* Start node */}
-              <circle cx="14" cy="27" r="6" fill="#0B0B0C" />
-              {/* Scrubbed drawn path */}
-              <path
-                ref={pathRef}
-                d="M 14 27 C 250 27, 340 8, 500 27 C 660 46, 750 27, 986 27"
-                fill="none"
-                stroke="#0B0B0C"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              {/* Destination node */}
-              <circle
-                ref={dotEndRef}
-                cx="986"
-                cy="27"
-                r="7"
-                fill="#D4FF3F"
-                stroke="#0B0B0C"
-                strokeWidth="2.5"
-              />
-            </svg>
+            </div>
           </div>
+
+          {/* Quiz */}
+          <CourseSelectorWidget onEnroll={onEnroll} />
         </div>
-
-        {/* Two Large Asymmetric Course Cards */}
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <TiltCourseCard
-              course={essentials}
-              variant="light"
-              onEnroll={onEnroll}
-            />
-          </div>
-
-          <div className="lg:col-span-6 lg:mt-14">
-            <TiltCourseCard
-              course={mastery}
-              variant="dark"
-              onEnroll={onEnroll}
-            />
-          </div>
-        </div>
-
-        {/* Mini-Selector */}
-        <CourseSelectorWidget onEnroll={onEnroll} />
       </div>
     </section>
   );

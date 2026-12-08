@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Award, Code2, Users, Video } from "lucide-react";
@@ -26,7 +26,9 @@ function StepIcon({ name }: { name: MethodStep["iconName"] }) {
 export function MethodSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const [activeStep, setActiveStep] = useState(1);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -38,19 +40,56 @@ export function MethodSection() {
     ).matches;
     if (reduced) return;
 
+    const updateArc = (scrollProgress: number) => {
+      // Card 0 sits completely flat at rest (scrollProgress <= 0.02)
+      const vw = window.innerWidth;
+      const center = vw / 2;
+      cardRefs.current.forEach((card, idx) => {
+        if (!card) return;
+        if (scrollProgress <= 0.02 && idx === 0) {
+          card.style.transform =
+            "perspective(1200px) translateZ(0) rotateY(0deg) scale(1)";
+          card.style.opacity = "1";
+          return;
+        }
+        const rect = card.getBoundingClientRect();
+        const cardCenter = rect.left + rect.width / 2;
+        const norm = Math.max(
+          -1,
+          Math.min(1, (cardCenter - center) / (vw * 0.45))
+        );
+        const absN = Math.abs(norm);
+        // Only off-center cards get ±6deg and scale 0.97; centered sits flat
+        const isCentered = absN < 0.25;
+        const rotY = isCentered ? 0 : -norm * 6;
+        const scale = isCentered ? 1 : 1 - absN * 0.03;
+        const opacity = isCentered ? 1 : 1 - absN * 0.16;
+
+        card.style.transform = `perspective(1200px) translateZ(0) rotateY(${rotY.toFixed(
+          2
+        )}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+      });
+    };
+
     const mm = gsap.matchMedia();
 
     mm.add("(min-width: 1024px)", () => {
       const getScrollAmount = () =>
-        Math.max(0, track.scrollWidth - window.innerWidth + 120);
+        Math.round(Math.max(0, track.scrollWidth - window.innerWidth + 72));
+
+      updateArc(0);
 
       const tween = gsap.to(track, {
         x: () => -getScrollAmount(),
         ease: "none",
+        modifiers: {
+          x: (x: string) => `${Math.round(parseFloat(x))}px`,
+        },
         scrollTrigger: {
           trigger: section,
-          start: "top top",
-          end: () => `+=${Math.max(900, getScrollAmount() * 1.15)}`,
+          start: "top 64px",
+          end: () => `+=${Math.round(Math.max(760, getScrollAmount() * 1.05))}`,
           pin: true,
           scrub: 0.75,
           invalidateOnRefresh: true,
@@ -60,12 +99,24 @@ export function MethodSection() {
                 4
               )})`;
             }
+            const nextStep = Math.min(
+              4,
+              Math.max(1, Math.round(self.progress * 3) + 1)
+            );
+            setActiveStep(nextStep);
+            updateArc(self.progress);
           },
         },
       });
 
       return () => {
         tween.kill();
+        cardRefs.current.forEach((card) => {
+          if (card) {
+            card.style.transform = "";
+            card.style.opacity = "";
+          }
+        });
       };
     });
 
@@ -76,87 +127,86 @@ export function MethodSection() {
     <section
       id="method"
       ref={sectionRef}
-      className="relative overflow-hidden border-y border-[var(--surface-border)] py-20 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-24"
+      className="theme-light youvo-section relative overflow-hidden"
     >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
-        <div className="mb-8 flex items-center justify-between border-b border-[var(--surface-border)] pb-4">
-          <span className="font-mono text-xs tracking-[0.2em] text-[var(--surface-muted)]">
+      <div className="youvo-container">
+        {/* Hairline label row -> 48px -> headline -> 20px -> sub -> progress line */}
+        <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
+          <span className="youvo-mono text-[var(--surface-label)]">
             {ACADEMY_CONFIG.method.sectionLabel}
-          </span>
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--surface-muted)]">
-            01 → 04 LEARNING LOOP
           </span>
         </div>
 
-        <div className="mb-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="mt-[var(--space-48)]">
           <TextReveal>
-            <h2 className="font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.96] tracking-[-0.03em] text-[var(--surface-fg)]">
+            <h2 className="youvo-h2 text-[#2A2823]">
               {ACADEMY_CONFIG.method.headingLine1}{" "}
               <em className="italic">
                 {ACADEMY_CONFIG.method.headingLine2Italic}
               </em>
             </h2>
           </TextReveal>
+          <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
+            {ACADEMY_CONFIG.method.subheading}
+          </p>
 
-          <div className="max-w-sm">
-            <p className="text-sm text-[var(--surface-muted)]">
-              {ACADEMY_CONFIG.method.subheading}
-            </p>
-            {/* Desktop Horizontal Scroll Progress Bar */}
-            <div className="mt-3 hidden h-1 w-full overflow-hidden rounded-full bg-[var(--surface-border)] lg:block">
+          {/* Progress line spanning container width directly under sub text with 02 / 04 counter at right end */}
+          <div className="mt-[var(--space-24)] flex items-center gap-[var(--space-16)]">
+            <div className="h-[2px] w-full overflow-hidden rounded-full bg-[var(--surface-border)]">
               <div
                 ref={progressBarRef}
                 className="h-full origin-left scale-x-0 bg-[#0B0B0C]"
               />
             </div>
+            <span className="youvo-mono shrink-0 text-[#5B574E]">
+              0{activeStep} / 0{ACADEMY_CONFIG.method.steps.length}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Horizontal Pinned Track on Desktop, Responsive Grid on Mobile */}
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:max-w-none lg:px-0">
-        <div
-          ref={trackRef}
-          className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex lg:w-max lg:flex-nowrap lg:gap-8 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] lg:pr-24"
-        >
-          {ACADEMY_CONFIG.method.steps.map((step, idx) => (
-            <article
-              key={step.number}
-              className="flex flex-col justify-between rounded-[2rem] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] p-7 text-[#0B0B0C] lg:w-[440px] lg:shrink-0 lg:p-9"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-[#0B0B0C]/12 pb-5">
-                  <span className="font-mono text-xs tracking-[0.18em] text-[#57534C]">
-                    {step.number} — {step.tag}
-                  </span>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
-                    <StepIcon name={step.iconName} />
-                  </span>
+      {/* 56px below header/progress -> Horizontal cards (~560px wide, 32px gap, aligned left edge, faded right edge) */}
+      <div className="mt-[var(--space-56)] cursor-grab active:cursor-grabbing lg:[mask-image:linear-gradient(to_right,black_0%,black_86%,transparent_100%)]">
+        <div className="youvo-container lg:max-w-none lg:px-0">
+          <div
+            ref={trackRef}
+            className="grid grid-cols-1 items-stretch gap-[var(--space-24)] md:grid-cols-2 lg:flex lg:w-max lg:flex-nowrap lg:gap-[var(--space-32)] lg:pl-[max(var(--container-px),calc((100vw-var(--container-max))/2+var(--container-px)))] lg:pr-[var(--container-px)]"
+          >
+            {ACADEMY_CONFIG.method.steps.map((step, idx) => (
+              <article
+                key={step.number}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
+                style={{ backfaceVisibility: "hidden" }}
+                className="flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)]/95 p-[var(--space-24)] text-[#2A2823] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px] lg:w-[560px] lg:shrink-0"
+              >
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#0B0B0C]/14 pb-[var(--space-16)]">
+                    <span className="youvo-mono text-[#5B574E]">
+                      {step.label}
+                    </span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
+                      <StepIcon name={step.iconName} />
+                    </span>
+                  </div>
+
+                  <h3 className="youvo-h3-serif mt-[var(--space-24)] text-[#0B0B0C]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#4A463F]">
+                    {step.description}
+                  </p>
                 </div>
 
-                <h3 className="mt-8 font-serif text-4xl tracking-tight">
-                  {step.title}
-                </h3>
-                <p className="mt-4 text-sm leading-relaxed text-[#57534C] sm:text-base">
-                  {step.description}
-                </p>
-              </div>
-
-              <div className="mt-10 border-t border-[#0B0B0C]/12 pt-5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#57534C]">
-                    {step.artifactLabel}
-                  </span>
-                  <span className="rounded-full bg-[#D4FF3F] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B0B0C]">
-                    STAGE 0{idx + 1}
-                  </span>
+                <div className="mt-[var(--space-32)] border-t border-[#0B0B0C]/14 pt-[var(--space-24)]">
+                  <p className="text-[15px] font-medium text-[#2A2823]">
+                    {step.detail}
+                  </p>
                 </div>
-                <p className="mt-1.5 text-sm font-medium text-[#0B0B0C]">
-                  {step.artifactDetail}
-                </p>
-              </div>
-            </article>
-          ))}
+              </article>
+            ))}
+          </div>
         </div>
       </div>
     </section>

@@ -82,7 +82,7 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: "24px",
-              color: "#A8A298",
+              color: "#C9C5BA",
               maxWidth: "780px",
               lineHeight: 1.4,
             }}
@@ -99,7 +99,7 @@ export default function OpenGraphImage() {
             borderTop: "1px solid rgba(243,239,230,0.16)",
             paddingTop: "24px",
             fontSize: "16px",
-            color: "#A8A298",
+            color: "#B5B1A6",
             fontFamily: "monospace",
           }}
         >

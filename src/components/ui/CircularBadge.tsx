@@ -1,44 +1,82 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import { ACADEMY_CONFIG } from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 export function CircularBadge() {
   const { scrollTo } = useSmoothScroll();
 
   return (
-    <button
-      type="button"
-      onClick={() => scrollTo("#courses")}
+    <a
+      href="#courses"
+      onClick={(e) => {
+        e.preventDefault();
+        scrollTo("#courses");
+      }}
       aria-label="Scroll to courses"
-      data-cursor="Explore"
-      className="badge-rotator group relative flex h-28 w-28 items-center justify-center rounded-full border border-[#F3EFE6]/15 bg-[#0B0B0C]/70 text-[#F3EFE6] backdrop-blur-sm transition-colors duration-200 hover:border-[#D4FF3F]/60 sm:h-32 sm:w-32"
+      className="badge-rotator group relative inline-flex h-[120px] w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0B0B0C]/80 text-[#F3EFE6] backdrop-blur-sm transition-transform duration-200 sm:h-[160px] sm:w-[160px]"
     >
       <svg
-        viewBox="0 0 120 120"
-        className="animate-spin-slow h-full w-full p-1.5"
+        viewBox="0 0 160 160"
+        width="160"
+        height="160"
+        className="h-full w-full"
         aria-hidden="true"
       >
         <defs>
           <path
             id="youvoBadgeCirclePath"
-            d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+            d="M 80, 80 m -62, 0 a 62,62 0 1,1 124,0 a 62,62 0 1,1 -124,0"
           />
         </defs>
-        <text
-          fill="currentColor"
-          className="font-mono text-[9.5px] uppercase tracking-[0.23em] text-[#F3EFE6]/80 transition-colors group-hover:text-[#D4FF3F]"
-        >
-          <textPath href="#youvoBadgeCirclePath" startOffset="0%">
-            {ACADEMY_CONFIG.hero.rotatingBadgeText}
-          </textPath>
-        </text>
+
+        {/* Outer ring: 1px circle at r = 78, ivory 30% */}
+        <circle
+          cx="80"
+          cy="80"
+          r="78"
+          fill="none"
+          stroke="#F3EFE6"
+          strokeOpacity="0.3"
+          strokeWidth="1"
+        />
+
+        {/* Rotating text group only (28s linear infinite, centered at 80,80) */}
+        <g className="badge-spin-group" aria-hidden="true">
+          <text
+            fill="#F3EFE6"
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "14px",
+              fontWeight: 500,
+              letterSpacing: "0.06em",
+            }}
+          >
+            <textPath
+              href="#youvoBadgeCirclePath"
+              startOffset="0%"
+              textLength="389.6"
+              lengthAdjust="spacing"
+            >
+              {"LEARN AI "}
+              <tspan fill="#D4FF3F">&#8226;</tspan>
+              {" BUILD AI "}
+              <tspan fill="#D4FF3F">&#8226;</tspan>
+              {" LEAD WITH AI "}
+              <tspan fill="#D4FF3F">&#8226;</tspan>
+              {"\u00A0"}
+            </textPath>
+          </text>
+        </g>
       </svg>
 
-      <span className="absolute flex h-9 w-9 items-center justify-center rounded-full bg-[#D4FF3F] text-[#0B0B0C] transition-transform duration-300 group-hover:scale-110">
-        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+      {/* Stationary 56px Volt disc with Ink arrow */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute flex h-11 w-11 items-center justify-center rounded-full bg-[#D4FF3F] text-[#0B0B0C] transition-transform duration-300 group-hover:scale-105 sm:h-[56px] sm:w-[56px]"
+      >
+        <ArrowDown className="h-5 w-5" aria-hidden="true" />
       </span>
-    </button>
+    </a>
   );
 }

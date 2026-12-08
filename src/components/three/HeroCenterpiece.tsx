@@ -1,57 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Bot, Layers, Terminal, Workflow, Database } from "lucide-react";
+import Image from "next/image";
+import { Bot, Layers, Terminal, Workflow } from "lucide-react";
 import { ACADEMY_CONFIG, type HeroFloatingCard } from "@/config/academy";
 import { useScrollTelemetry } from "@/components/providers/ThemeScrollController";
+import { useCanRender3D } from "@/lib/webglCapability";
+import type { SatelliteScreenPoint } from "./OrbitScene";
 
-const HeroBustScene = dynamic(() => import("./HeroBustScene"), {
-  ssr: false,
-  loading: () => <BustFallbackGraphic />,
-});
+const OrbitCanvas = dynamic(
+  () => import("./OrbitScene").then((m) => m.OrbitCanvas),
+  { ssr: false }
+);
 
-let cachedWebGLSupport: boolean | null = null;
-
-function checkWebGLSupport(): boolean {
-  if (cachedWebGLSupport !== null) return cachedWebGLSupport;
-  if (typeof document === "undefined") return false;
-  try {
-    const canvas = document.createElement("canvas");
-    cachedWebGLSupport = Boolean(
-      canvas.getContext("webgl2") || canvas.getContext("webgl")
-    );
-  } catch {
-    cachedWebGLSupport = false;
-  }
-  return cachedWebGLSupport;
-}
-
-function subscribeCapability(callback: () => void) {
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mql.addEventListener("change", callback);
-  window.addEventListener("resize", callback);
-  return () => {
-    mql.removeEventListener("change", callback);
-    window.removeEventListener("resize", callback);
-  };
-}
-
-function getCanRender3DSnapshot(): boolean {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isSmall = window.innerWidth < 768;
-  const lowCores =
-    typeof navigator.hardwareConcurrency === "number" &&
-    navigator.hardwareConcurrency <= 2;
-  return !reduced && !isSmall && !lowCores && checkWebGLSupport();
-}
-
-function getServerRender3DSnapshot(): boolean {
-  return false;
-}
+const MAX_DRAG_PITCH_RAD = (20 * Math.PI) / 180; // ±20 degrees vertical limit
 
 function CardIcon({ name }: { name: HeroFloatingCard["iconName"] }) {
-  const cls = "h-3.5 w-3.5 text-[#D4FF3F]";
+  const cls = "h-4 w-4 text-[#D4FF3F]";
   switch (name) {
     case "terminal":
       return <Terminal className={cls} aria-hidden="true" />;
@@ -61,94 +27,62 @@ function CardIcon({ name }: { name: HeroFloatingCard["iconName"] }) {
       return <Workflow className={cls} aria-hidden="true" />;
     case "bot":
       return <Bot className={cls} aria-hidden="true" />;
-    case "database":
-      return <Database className={cls} aria-hidden="true" />;
   }
 }
 
-function BustFallbackGraphic() {
-  return (
-    <div
-      className="relative flex h-full w-full items-center justify-center"
-      role="img"
-      aria-label="Architectural sculpture transitioning into an AI lattice"
-    >
-      <svg
-        viewBox="0 0 360 420"
-        className="h-[82%] w-[82%] max-w-[340px]"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="marbleHalf" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#F3EFE6" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#8E887E" stopOpacity="0.65" />
-          </linearGradient>
-        </defs>
-        <circle
-          cx="180"
-          cy="205"
-          r="152"
-          stroke="#F3EFE6"
-          strokeOpacity="0.1"
-          strokeDasharray="3 6"
-        />
-        <ellipse
-          cx="180"
-          cy="205"
-          rx="132"
-          ry="165"
-          stroke="#D4FF3F"
-          strokeOpacity="0.22"
-          transform="rotate(-12 180 205)"
-        />
-        {/* Left sculptural marble half */}
-        <path
-          d="M178 62C136 62 112 94 112 138C112 174 128 202 146 218V252C116 266 78 296 72 346H178V62Z"
-          fill="url(#marbleHalf)"
-        />
-        {/* Luminous crack seam */}
-        <path
-          d="M178 62L172 112L184 148L170 198L182 246L174 346"
-          stroke="#D4FF3F"
-          strokeWidth="2.5"
-        />
-        {/* Right lattice half */}
-        <path
-          d="M178 62C220 62 244 94 244 138C244 174 228 202 210 218V252C240 266 278 296 284 346H178"
-          stroke="#D4FF3F"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
-          strokeDasharray="4 4"
-        />
-        <g stroke="#F3EFE6" strokeOpacity="0.24" strokeWidth="1">
-          <line x1="184" y1="100" x2="235" y2="128" />
-          <line x1="235" y1="128" x2="210" y2="188" />
-          <line x1="184" y1="148" x2="235" y2="128" />
-          <line x1="170" y1="198" x2="246" y2="275" />
-          <line x1="210" y1="218" x2="270" y2="318" />
-        </g>
-        <g fill="#D4FF3F">
-          <circle cx="235" cy="128" r="2.5" />
-          <circle cx="246" cy="275" r="2.5" />
-          <circle cx="268" cy="186" r="2" opacity="0.7" />
-          <circle cx="286" cy="240" r="1.8" opacity="0.55" />
-        </g>
-      </svg>
-    </div>
-  );
-}
+const DEFAULT_SATELLITE_POINTS: SatelliteScreenPoint[] = [
+  { xPct: 37, yPct: 34 },
+  { xPct: 63, yPct: 36 },
+  { xPct: 37, yPct: 66 },
+  { xPct: 63, yPct: 64 },
+];
 
+/**
+ * Hero right-column centerpiece:
+ * - "The Orbit" sphere + 20-deg orbiting ring (reused at dissolve=1 in Final CTA)
+ * - Static PNG fallback on mobile, low-power devices, and prefers-reduced-motion
+ * - 4 corner glass cards >= 232px wide kept >= 24px clear of sphere & ring
+ * - Live 1px ivory-25% lines joining each moving satellite to its card
+ */
 export function HeroCenterpiece() {
-  const { heroProgressRef } = useScrollTelemetry();
+  const { heroProgressRef, heroPointerRef } = useScrollTelemetry();
+  const canRender3D = useCanRender3D();
+  const [afterFirstPaint, setAfterFirstPaint] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const pointerRef = useRef({ x: 0, y: 0 });
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const canRender3D = useSyncExternalStore(
-    subscribeCapability,
-    getCanRender3DSnapshot,
-    getServerRender3DSnapshot
+  const lineRefs = useRef<(SVGLineElement | null)[]>([]);
+  const satellitePointsRef = useRef<SatelliteScreenPoint[]>(
+    DEFAULT_SATELLITE_POINTS.map((pt) => ({ ...pt }))
   );
+
+  useEffect(() => {
+    if (!canRender3D) return;
+    let cancelled = false;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const mount = () => {
+      if (!cancelled) setAfterFirstPaint(true);
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(mount, { timeout: 180 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+
+    const tid = window.setTimeout(mount, 80);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(tid);
+    };
+  }, [canRender3D]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -164,15 +98,49 @@ export function HeroCenterpiece() {
     let targetY = 0;
     let currentX = 0;
     let currentY = 0;
+    let lastDragX = 0;
+    let lastDragY = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      setHasInteracted(true);
+      heroPointerRef.current.isDragging = true;
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       const rect = stage.getBoundingClientRect();
-      targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      if (rect.width > 0 && rect.height > 0) {
+        targetX = Math.max(
+          -1,
+          Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)
+        );
+        targetY = Math.max(
+          -1,
+          Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)
+        );
+      }
+
+      if (heroPointerRef.current.isDragging) {
+        const dx = e.clientX - lastDragX;
+        const dy = e.clientY - lastDragY;
+        lastDragX = e.clientX;
+        lastDragY = e.clientY;
+        heroPointerRef.current.dragRotY += dx * 0.008;
+        heroPointerRef.current.dragRotX = Math.max(
+          -MAX_DRAG_PITCH_RAD,
+          Math.min(MAX_DRAG_PITCH_RAD, heroPointerRef.current.dragRotX + dy * 0.005)
+        );
+      }
     };
 
-    const onPointerLeave = () => {
+    const onPointerUp = () => {
+      heroPointerRef.current.isDragging = false;
+    };
+
+    const onStageLeave = () => {
       targetX = 0;
       targetY = 0;
     };
@@ -183,129 +151,178 @@ export function HeroCenterpiece() {
       currentX += (targetX - currentX) * 0.08;
       currentY += (targetY - currentY) * 0.08;
 
-      pointerRef.current.x = currentX;
-      pointerRef.current.y = -currentY;
+      heroPointerRef.current.pointerX = currentX;
+      heroPointerRef.current.pointerY = currentY;
+
+      const stageRect = stage.getBoundingClientRect();
 
       ACADEMY_CONFIG.hero.floatingCards.forEach((card, idx) => {
         const el = cardRefs.current[idx];
+        const line = lineRefs.current[idx];
         if (!el) return;
-        const floatY = Math.sin(elapsed * 1.15 + card.floatDelay) * 7;
-        const shiftX = currentX * card.depth;
-        const shiftY = currentY * card.depth * 0.7 + floatY;
-        const tiltY = currentX * 8;
-        const tiltX = -currentY * 8;
-        el.style.transform = `perspective(900px) translate3d(${shiftX.toFixed(
-          2
-        )}px, ${shiftY.toFixed(2)}px, 0) rotateX(${tiltX.toFixed(
-          2
-        )}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+
+        // Subtle bounded float so corner cards remain >= 24px clear of Orbit ring & sphere
+        const floatY = Math.sin(elapsed * 1.1 + card.floatDelay) * 3.5;
+        const shiftX = currentX * card.depth * 0.35;
+        const shiftY = currentY * card.depth * 0.3 + floatY;
+
+        el.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(
+          1
+        )}px, 0)`;
+
+        if (line && stageRect.width > 0 && stageRect.height > 0) {
+          const cardRect = el.getBoundingClientRect();
+          const isLeft = idx === 0 || idx === 2;
+          const isTop = idx === 0 || idx === 1;
+          // Connect from each card's inner edge facing The Orbit
+          const anchorX = isLeft ? cardRect.right - 6 : cardRect.left + 6;
+          const anchorY = isTop ? cardRect.bottom - 12 : cardRect.top + 12;
+
+          const x1Pct = ((anchorX - stageRect.left) / stageRect.width) * 100;
+          const y1Pct = ((anchorY - stageRect.top) / stageRect.height) * 100;
+          const sat =
+            satellitePointsRef.current[idx] ?? DEFAULT_SATELLITE_POINTS[idx];
+
+          line.setAttribute("x1", x1Pct.toFixed(2));
+          line.setAttribute("y1", y1Pct.toFixed(2));
+          line.setAttribute("x2", sat.xPct.toFixed(2));
+          line.setAttribute("y2", sat.yPct.toFixed(2));
+        }
       });
 
       rafId = window.requestAnimationFrame(tick);
     };
 
+    stage.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    stage.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointerleave", onStageLeave);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      stage.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
-      stage.removeEventListener("pointerleave", onPointerLeave);
+      window.removeEventListener("pointerup", onPointerUp);
+      stage.removeEventListener("pointerleave", onStageLeave);
       window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [heroPointerRef]);
+
+  const showLive3D = canRender3D && afterFirstPaint;
 
   return (
-    <div
-      ref={stageRef}
-      className="relative mx-auto flex h-[390px] w-full max-w-[600px] items-center justify-center sm:h-[460px] lg:h-[580px]"
-    >
-      {/* Subtle architectural reticle behind bust */}
+    <div className="relative flex flex-col">
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-6 rounded-full border border-[#F3EFE6]/[0.07]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-16 rounded-full border border-dashed border-[#D4FF3F]/15"
-      />
-
-      {/* Connecting SVG hairline filaments between centerpiece & floating cards */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
+        ref={stageRef}
+        className="relative mx-auto flex h-[320px] w-full cursor-grab select-none items-center justify-center active:cursor-grabbing sm:h-[400px] lg:h-[450px] xl:h-[500px]"
       >
-        <g stroke="#F3EFE6" strokeOpacity="0.18" strokeWidth="0.22">
-          <line x1="22" y1="18" x2="43" y2="34" />
-          <line x1="80" y1="22" x2="58" y2="37" />
-          <line x1="19" y1="72" x2="42" y2="57" />
-          <line x1="78" y1="78" x2="59" y2="62" />
-        </g>
-        <g fill="#D4FF3F" fillOpacity="0.75">
-          <circle cx="43" cy="34" r="0.65" />
-          <circle cx="58" cy="37" r="0.65" />
-          <circle cx="42" cy="57" r="0.65" />
-          <circle cx="59" cy="62" r="0.65" />
-        </g>
-      </svg>
+        {/* 3D Orbit Canvas on capable desktop; static PNG render on mobile/low-power/reduced-motion */}
+        <div className="relative z-10 h-full w-full overflow-hidden">
+          {showLive3D ? (
+            <OrbitCanvas
+              dissolveRef={heroProgressRef}
+              pointerRef={heroPointerRef}
+              satellitePointsRef={satellitePointsRef}
+              showSatellites
+              showBackgroundParticles
+              baseCameraZ={9.4}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center p-2 md:p-4">
+              <Image
+                src="/images/orbit-fallback.png"
+                alt="The Orbit: split marble and icosahedron lattice sphere with an orbiting ring"
+                width={1000}
+                height={840}
+                priority
+                className="h-auto max-h-full w-full max-w-[340px] object-contain md:max-w-[92%]"
+              />
+            </div>
+          )}
+        </div>
 
-      {/* 3D Canvas or Graceful Architectural Fallback */}
-      <div className="relative z-10 h-full w-full">
-        {canRender3D ? (
-          <HeroBustScene
-            heroProgressRef={heroProgressRef}
-            pointerRef={pointerRef}
-          />
-        ) : (
-          <BustFallbackGraphic />
-        )}
-      </div>
+        {/* 1px ivory-25% connector lines joining each live satellite to its card */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full md:block"
+        >
+          <g stroke="#F3EFE6" strokeOpacity="0.25" strokeWidth="1">
+            {ACADEMY_CONFIG.hero.floatingCards.map((card, idx) => (
+              <line
+                key={card.id}
+                ref={(el) => {
+                  lineRefs.current[idx] = el;
+                }}
+                vectorEffect="non-scaling-stroke"
+                x1={idx === 0 || idx === 2 ? "22" : "78"}
+                y1={idx < 2 ? "14" : "86"}
+                x2={DEFAULT_SATELLITE_POINTS[idx].xPct}
+                y2={DEFAULT_SATELLITE_POINTS[idx].yPct}
+              />
+            ))}
+          </g>
+        </svg>
 
-      {/* Floating Frosted-Glass Cards (Desktop orbital placement) */}
-      <div className="pointer-events-none absolute inset-0 z-20 hidden md:block">
-        {ACADEMY_CONFIG.hero.floatingCards.map((card, index) => (
-          <div
-            key={card.id}
-            ref={(el) => {
-              cardRefs.current[index] = el;
-            }}
-            className={`pointer-events-auto absolute ${card.positionClass} will-change-transform`}
-          >
+        {/* 4 Outer-Edge Corner Glass Cards (min 232px wide, >= 24px gap from sphere & ring) */}
+        <div className="pointer-events-none absolute inset-0 z-20 hidden md:block">
+          {ACADEMY_CONFIG.hero.floatingCards.map((card, index) => (
             <div
-              data-cursor="Inspect"
-              className="group flex items-start gap-3 rounded-2xl border border-[#F3EFE6]/16 bg-[#141418]/55 px-4 py-3 text-[#F3EFE6] backdrop-blur-md transition-colors duration-200 hover:border-[#D4FF3F]/55"
+              key={card.id}
+              ref={(el) => {
+                cardRefs.current[index] = el;
+              }}
+              className={`pointer-events-auto absolute ${card.positionClass} will-change-transform`}
             >
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/15 bg-[#0B0B0C]/60">
-                <CardIcon name={card.iconName} />
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] tracking-widest text-[#A8A298]">
-                    {card.index}
-                  </span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D4FF3F]" />
+              <div className="flex min-w-[232px] items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-1 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/16 bg-[#0B0B0C]/80">
+                  <CardIcon name={card.iconName} />
+                </span>
+                <div className="min-w-0">
+                  <p className="whitespace-nowrap text-[15px] font-medium leading-snug text-[#F3EFE6]">
+                    {card.label}
+                  </p>
+                  <p className="whitespace-nowrap text-[14px] leading-snug text-[#C9C5BA]">
+                    {card.sublabel}
+                  </p>
                 </div>
-                <p className="text-sm font-medium tracking-tight text-[#F3EFE6]">
-                  {card.label}
-                </p>
-                <p className="text-[11px] text-[#A8A298]">{card.sublabel}</p>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
-      {/* Mobile Clean 2x2 Frosted Strip below bust */}
-      <div className="absolute right-0 -bottom-8 left-0 z-20 grid grid-cols-2 gap-2 md:hidden">
+      {/* Bottom "Drag to rotate" hint pill (13px, fades after first interaction) */}
+      {showLive3D && (
+        <div className="mt-[var(--space-8)] hidden justify-center md:flex">
+          <div
+            aria-hidden={hasInteracted}
+            className={`pointer-events-none rounded-full border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-8)] text-[13px] font-medium text-[#F3EFE6] backdrop-blur-[12px] transition-opacity duration-300 ${
+              hasInteracted ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            Drag to rotate
+          </div>
+        </div>
+      )}
+
+      {/* Mobile 2x2 Grid cleanly below the Orbit scene */}
+      <div className="mt-[var(--space-24)] grid grid-cols-2 gap-[var(--space-12)] md:hidden">
         {ACADEMY_CONFIG.hero.floatingCards.map((card) => (
           <div
             key={card.id}
-            className="flex items-center gap-2.5 rounded-xl border border-[#F3EFE6]/16 bg-[#141418]/65 px-3 py-2 text-[#F3EFE6] backdrop-blur-md"
+            className="flex items-center gap-[var(--space-8)] rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-12)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px]"
           >
             <CardIcon name={card.iconName} />
-            <span className="truncate text-xs font-medium">{card.label}</span>
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-medium text-[#F3EFE6]">
+                {card.label}
+              </p>
+              <p className="truncate text-[14px] text-[#C9C5BA]">
+                {card.sublabel}
+              </p>
+            </div>
           </div>
         ))}
       </div>

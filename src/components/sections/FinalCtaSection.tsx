@@ -1,59 +1,139 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
-import { FinalCtaEchoCanvas } from "@/components/three/FinalCtaEchoCanvas";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { TextReveal } from "@/components/ui/TextReveal";
+import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
+import { useCanRender3D } from "@/lib/webglCapability";
+import { trackEvent } from "@/lib/analytics";
+
+const OrbitCanvas = dynamic(
+  () => import("@/components/three/OrbitScene").then((m) => m.OrbitCanvas),
+  { ssr: false }
+);
 
 interface FinalCtaSectionProps {
-  onEnroll: (courseId: CourseId) => void;
+  onEnroll: (courseId: CourseId, source?: string) => void;
 }
 
 export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
+  const { scrollTo } = useSmoothScroll();
+  const canRender3D = useCanRender3D();
+  const isOpen = ACADEMY_CONFIG.cohort.isOpen;
+  const verb = isOpen ? "Enroll" : ACADEMY_CONFIG.nav.waitlistLabel;
+
   return (
     <section
       id="final-cta"
-      className="relative overflow-hidden py-28 text-[#F3EFE6] sm:py-36 lg:py-44"
+      className="theme-dark youvo-section-last relative overflow-hidden text-[#F3EFE6]"
     >
-      {/* 3D Lattice Echo behind headline */}
-      <FinalCtaEchoCanvas />
+      {/* Reuse "The Orbit" at dissolve = 1 (full lattice sphere + orbiting ring) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-45"
+      >
+        {canRender3D ? (
+          <OrbitCanvas
+            staticDissolve={1}
+            showSatellites={false}
+            showBackgroundParticles={false}
+            baseCameraZ={6.2}
+            className="h-full w-full"
+          />
+        ) : (
+          <Image
+            src="/images/orbit-lattice-fallback.png"
+            alt=""
+            width={840}
+            height={840}
+            className="h-[360px] w-auto object-contain opacity-60 sm:h-[440px]"
+          />
+        )}
+      </div>
 
-      <div className="relative z-10 mx-auto max-w-5xl px-5 text-center sm:px-8">
-        <span className="inline-block rounded-full border border-[#F3EFE6]/18 bg-[#141417] px-4 py-1.5 font-mono text-[11px] tracking-[0.2em] text-[#D4FF3F]">
-          {ACADEMY_CONFIG.finalCta.eyebrow}
-        </span>
+      {/* Dimming scrim so headline, 08 — Enrollment pill, and copy remain crisp */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.88)_26%,rgba(11,11,12,0.52)_65%,transparent_90%)]"
+      />
 
-        <TextReveal className="mt-8">
-          <h2 className="font-serif text-[clamp(3.6rem,9.5vw,8.2rem)] leading-[0.9] tracking-[-0.03em] text-[#F3EFE6]">
+      <div className="youvo-container relative z-10 text-center">
+        <div className="mb-[var(--space-48)] flex justify-center">
+          <span className="youvo-mono inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
+            {ACADEMY_CONFIG.finalCta.eyebrow}
+          </span>
+        </div>
+
+        <TextReveal>
+          <h2 className="font-serif text-[clamp(56px,9vw,124px)] leading-[0.94] tracking-[-0.015em] text-[#F3EFE6]">
             {ACADEMY_CONFIG.finalCta.headlineStart}
             <em className="italic">{ACADEMY_CONFIG.finalCta.headlineItalic}</em>
           </h2>
         </TextReveal>
 
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-[#A8A298] sm:text-lg">
+        <p className="youvo-prose mx-auto mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#C9C5BA]">
           {ACADEMY_CONFIG.finalCta.subline}
         </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-[var(--space-56)] flex flex-wrap items-center justify-center gap-[var(--space-16)]">
           <MagneticButton
-            onClick={() => onEnroll("essentials")}
-            cursorLabel="Basic"
-            className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-7 py-4 text-sm font-semibold tracking-wide text-[#0B0B0C] transition-transform hover:scale-[1.03]"
+            onClick={() => {
+              trackEvent("cta_click", {
+                location: "final_cta",
+                courseId: "essentials",
+                label: verb,
+              });
+              onEnroll("essentials", "final_cta");
+            }}
+            wipeVariant="ink"
+            className="inline-flex items-center rounded-full bg-[#D4FF3F] px-[var(--space-32)] py-[var(--space-16)] text-[15px] font-semibold text-[#0B0B0C]"
           >
-            <span>01 — Enroll in AI Essentials</span>
+            <span>{verb} — AI Essentials</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </MagneticButton>
 
           <MagneticButton
-            onClick={() => onEnroll("mastery")}
-            cursorLabel="Advanced"
-            className="inline-flex items-center gap-2.5 rounded-full border border-[#F3EFE6]/25 bg-[#0B0B0C]/80 px-7 py-4 text-sm font-semibold tracking-wide text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+            onClick={() => {
+              trackEvent("cta_click", {
+                location: "final_cta",
+                courseId: "mastery",
+                label: verb,
+              });
+              onEnroll("mastery", "final_cta");
+            }}
+            wipeVariant="volt"
+            className="inline-flex items-center rounded-full border border-[#F3EFE6]/30 bg-[#0B0B0C]/90 px-[var(--space-32)] py-[var(--space-16)] text-[15px] font-semibold text-[#F3EFE6]"
           >
-            <span>02 — Enroll in AI Mastery</span>
+            <span>{verb} — AI Mastery</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </MagneticButton>
         </div>
+
+        <p className="mt-[var(--space-24)] text-[15px] font-medium text-[#B5B1A6]">
+          {ACADEMY_CONFIG.finalCta.reassurance}
+        </p>
+
+        {ACADEMY_CONFIG.cohort.freeIntroSession.enabled && (
+          <div className="mt-[var(--space-16)]">
+            <a
+              href={ACADEMY_CONFIG.cohort.freeIntroSession.href}
+              onClick={(e) => {
+                e.preventDefault();
+                trackEvent("cta_click", {
+                  location: "final_cta_secondary",
+                  label: ACADEMY_CONFIG.cohort.freeIntroSession.label,
+                });
+                scrollTo(ACADEMY_CONFIG.cohort.freeIntroSession.href);
+              }}
+              className="cursor-pointer text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/35 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+            >
+              {ACADEMY_CONFIG.cohort.freeIntroSession.label}
+            </a>
+          </div>
+        )}
       </div>
     </section>
   );

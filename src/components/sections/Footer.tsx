@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import { ACADEMY_CONFIG } from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
@@ -58,39 +58,53 @@ export function Footer() {
   const { scrollTo } = useSmoothScroll();
 
   return (
-    <footer className="border-t border-[#F3EFE6]/14 bg-[#0B0B0C] py-14 text-[#F3EFE6]">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
+    <footer
+      className="theme-dark relative z-10 border-t border-[#F3EFE6]/14 bg-[#0B0B0C] pt-[var(--space-64)] pb-[var(--space-96)] text-[#F3EFE6] md:pb-[var(--space-64)]"
+    >
+      <div className="youvo-container">
+        <div className="grid grid-cols-1 gap-[var(--space-32)] md:grid-cols-12 md:gap-[var(--space-24)]">
           {/* Brand Column */}
           <div className="md:col-span-5">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-serif text-3xl tracking-tight">
+            <div className="flex items-baseline gap-[var(--space-12)]">
+              <span className="font-serif text-[32px] leading-none tracking-[-0.015em]">
                 {ACADEMY_CONFIG.brand.name}
               </span>
-              <span className="font-mono text-[11px] tracking-[0.22em] text-[#D4FF3F]">
+              <span className="youvo-mono text-[#D4FF3F]">
                 {ACADEMY_CONFIG.brand.subname}
               </span>
             </div>
-            <p className="mt-3 max-w-sm text-sm text-[#A8A298]">
-              {ACADEMY_CONFIG.brand.tagline}. Structured AI education for
-              beginners and technical builders.
+            <p className="mt-[var(--space-16)] max-w-sm text-[17px] leading-[1.6] text-[#C9C5BA]">
+              {ACADEMY_CONFIG.brand.tagline}
             </p>
 
-            <a
-              href={`mailto:${ACADEMY_CONFIG.brand.contactEmail}`}
-              className="mt-5 inline-flex items-center gap-2 font-mono text-xs text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
-            >
-              <Mail className="h-3.5 w-3.5 text-[#D4FF3F]" aria-hidden="true" />
-              <span>{ACADEMY_CONFIG.brand.contactEmail} [Placeholder]</span>
-            </a>
+            <div className="mt-[var(--space-24)] flex flex-col items-start gap-[var(--space-12)]">
+              <a
+                href={`mailto:${ACADEMY_CONFIG.brand.contactEmail}`}
+                className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+              >
+                <Mail className="h-4 w-4 text-[#D4FF3F]" aria-hidden="true" />
+                <span>{ACADEMY_CONFIG.brand.contactEmail}</span>
+              </a>
+
+              <a
+                href={ACADEMY_CONFIG.brand.whatsappUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+              >
+                <MessageCircle
+                  className="h-4 w-4 text-[#D4FF3F]"
+                  aria-hidden="true"
+                />
+                <span>Ask on WhatsApp</span>
+              </a>
+            </div>
           </div>
 
-          {/* Navigation Links */}
+          {/* Navigation & Policies */}
           <div className="md:col-span-4">
-            <p className="font-mono text-[10px] tracking-[0.2em] text-[#A8A298] uppercase">
-              Navigation
-            </p>
-            <ul className="mt-4 grid grid-cols-2 gap-y-2.5 text-sm">
+            <p className="text-[15px] font-semibold text-[#B5B1A6]">Links</p>
+            <ul className="mt-[var(--space-16)] grid grid-cols-2 gap-y-[var(--space-12)] text-[15px]">
               {ACADEMY_CONFIG.nav.links.map((link) => (
                 <li key={link.href}>
                   <a
@@ -99,7 +113,7 @@ export function Footer() {
                       e.preventDefault();
                       scrollTo(link.href);
                     }}
-                    className="text-[#F3EFE6]/80 transition-colors hover:text-[#D4FF3F]"
+                    className="text-[#F3EFE6]/90 transition-colors hover:text-[#D4FF3F]"
                   >
                     {link.label}
                   </a>
@@ -110,18 +124,48 @@ export function Footer() {
                   href="/enroll"
                   className="text-[#D4FF3F] transition-opacity hover:opacity-80"
                 >
-                  Enroll Page
+                  Enroll
                 </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="text-[#F3EFE6]/90 transition-colors hover:text-[#D4FF3F]"
+                >
+                  Privacy policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="text-[#F3EFE6]/90 transition-colors hover:text-[#D4FF3F]"
+                >
+                  Terms
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/refund"
+                  className="text-[#F3EFE6]/90 transition-colors hover:text-[#D4FF3F]"
+                >
+                  Refund policy
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${ACADEMY_CONFIG.brand.contactEmail}`}
+                  className="text-[#F3EFE6]/90 transition-colors hover:text-[#D4FF3F]"
+                >
+                  Contact
+                </a>
               </li>
             </ul>
           </div>
 
           {/* Social Links */}
           <div className="md:col-span-3">
-            <p className="font-mono text-[10px] tracking-[0.2em] text-[#A8A298] uppercase">
-              Connect
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <p className="text-[15px] font-semibold text-[#B5B1A6]">Connect</p>
+            <div className="mt-[var(--space-16)] flex flex-wrap gap-[var(--space-12)]">
               {ACADEMY_CONFIG.footer.socials.map((item) => (
                 <a
                   key={item.label}
@@ -129,7 +173,7 @@ export function Footer() {
                   target="_blank"
                   rel="noreferrer noopener"
                   aria-label={item.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F3EFE6]/16 text-[#F3EFE6]/85 transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F3EFE6]/16 text-[#F3EFE6]/90 transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
                 >
                   <SocialIcon name={item.iconName} />
                 </a>
@@ -138,12 +182,12 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#F3EFE6]/12 pt-6 font-mono text-[11px] text-[#A8A298] sm:flex-row sm:items-center">
+        <div className="mt-[var(--space-48)] flex flex-col items-start justify-between gap-[var(--space-16)] border-t border-[#F3EFE6]/12 pt-[var(--space-24)] text-[15px] text-[#B5B1A6] sm:flex-row sm:items-center">
           <p>
             &copy; {ACADEMY_CONFIG.brand.copyrightYear}{" "}
             {ACADEMY_CONFIG.brand.fullName}. All rights reserved.
           </p>
-          <p>{ACADEMY_CONFIG.brand.tagline.toUpperCase()}</p>
+          <p>Where power meets intelligence</p>
         </div>
       </div>
     </footer>
