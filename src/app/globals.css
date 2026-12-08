@@ -1,26 +1,132 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core Brand Palette */
+  --ink-black: #0b0b0c;
+  --ivory: #f3efe6;
+  --stone-dark: #a8a298;
+  --stone-light: #57534c;
+  --accent-volt: #d4ff3f;
+
+  /* Scroll-Linked Theme Variables (0 = Power / Dark, 1 = Intelligence / Ivory) */
+  --theme-progress: 0;
+  --surface-bg: #0b0b0c;
+  --surface-fg: #f3efe6;
+  --surface-muted: #a8a298;
+  --surface-border: rgba(243, 239, 230, 0.14);
+  --surface-card: #141417;
+  --surface-card-elevated: #19191d;
+  --nav-bg: rgba(15, 15, 18, 0.78);
+  --nav-fg: #f3efe6;
+  --nav-border: rgba(243, 239, 230, 0.16);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #0b0b0c;
+  --color-ivory: #f3efe6;
+  --color-volt: #d4ff3f;
+  --color-stone: #57534c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-padding-top: 6.5rem;
+  background-color: var(--ink-black);
+  color: var(--ivory);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--surface-bg);
+  color: var(--surface-fg);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  transition: background-color 80ms linear, color 80ms linear;
+}
+
+/* Custom high-contrast dual focus indicator across light and dark sections */
+:focus-visible {
+  outline: 2px solid var(--accent-volt);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(11, 11, 12, 0.8);
+}
+
+/* Text selection */
+::selection {
+  background-color: #d4ff3f;
+  color: #0b0b0c;
+}
+
+/* Subtle editorial film-grain overlay (SVG turbulence data URI, zero external request) */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+/* Marquee animation — GPU composited */
+@keyframes youvo-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: youvo-marquee 34s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-marquee,
+.marquee-wrapper:focus-within .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Rotating circular badge */
+@keyframes youvo-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: youvo-spin-slow 24s linear infinite;
+}
+
+.badge-rotator:hover .animate-spin-slow {
+  animation-play-state: paused;
+}
+
+/* Hide default cursor only when custom fine-pointer cursor is active */
+@media (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+/* Respect prefers-reduced-motion globally */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-spin-slow {
+    animation: none !important;
+  }
+
+  .animate-marquee {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
 }
