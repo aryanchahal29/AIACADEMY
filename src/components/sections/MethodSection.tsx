@@ -35,11 +35,6 @@ export function MethodSection() {
     const track = trackRef.current;
     if (!section || !track) return;
 
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (reduced) return;
-
     const updateArc = (scrollProgress: number) => {
       // Card 0 sits completely flat at rest (scrollProgress <= 0.02)
       const vw = window.innerWidth;
@@ -74,7 +69,7 @@ export function MethodSection() {
 
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 1024px)", () => {
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
       const getScrollAmount = () =>
         Math.round(Math.max(0, track.scrollWidth - window.innerWidth + 72));
 
@@ -151,7 +146,7 @@ export function MethodSection() {
           </p>
 
           {/* Progress line spanning container width directly under sub text with 02 / 04 counter at right end */}
-          <div className="mt-[var(--space-24)] flex items-center gap-[var(--space-16)]">
+          <div className="mt-[var(--space-24)] hidden items-center gap-[var(--space-16)] motion-safe:lg:flex">
             <div className="h-[2px] w-full overflow-hidden rounded-full bg-[var(--surface-border)]">
               <div
                 ref={progressBarRef}
@@ -166,11 +161,11 @@ export function MethodSection() {
       </div>
 
       {/* 56px below header/progress -> Horizontal cards (~560px wide, 32px gap, aligned left edge, faded right edge) */}
-      <div className="mt-[var(--space-56)] cursor-grab active:cursor-grabbing lg:[mask-image:linear-gradient(to_right,black_0%,black_86%,transparent_100%)]">
-        <div className="youvo-container lg:max-w-none lg:px-0">
+      <div className="mt-[var(--space-32)] motion-safe:lg:mt-[var(--space-56)] motion-safe:lg:[mask-image:linear-gradient(to_right,black_0%,black_95%,transparent_100%)]">
+        <div className="youvo-container motion-safe:lg:max-w-none motion-safe:lg:px-0">
           <div
             ref={trackRef}
-            className="grid grid-cols-1 items-stretch gap-[var(--space-24)] md:grid-cols-2 lg:flex lg:w-max lg:flex-nowrap lg:gap-[var(--space-32)] lg:pl-[max(var(--container-px),calc((100vw-var(--container-max))/2+var(--container-px)))] lg:pr-[var(--container-px)]"
+            className="grid grid-cols-1 items-stretch gap-[var(--space-24)] md:grid-cols-2 motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-[var(--space-32)] motion-safe:lg:pl-[max(var(--container-px),calc((100vw-var(--container-max))/2+var(--container-px)))] motion-safe:lg:pr-[var(--container-px)]"
           >
             {ACADEMY_CONFIG.method.steps.map((step, idx) => (
               <article
@@ -179,7 +174,7 @@ export function MethodSection() {
                   cardRefs.current[idx] = el;
                 }}
                 style={{ backfaceVisibility: "hidden" }}
-                className="flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)]/95 p-[var(--space-24)] text-[#2A2823] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px] lg:w-[560px] lg:shrink-0"
+                className="flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)]/95 p-[var(--space-24)] text-[#2A2823] transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px] motion-safe:lg:w-[560px] motion-safe:lg:shrink-0"
               >
                 <div>
                   <div className="flex items-center justify-between border-b border-[#0B0B0C]/14 pb-[var(--space-16)]">

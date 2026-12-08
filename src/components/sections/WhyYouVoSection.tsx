@@ -73,7 +73,7 @@ export function WhyYouVoSection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         words,
-        { opacity: 0.35 },
+        { opacity: 0.72 },
         {
           opacity: 1,
           stagger: 0.08,

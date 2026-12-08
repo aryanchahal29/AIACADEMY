@@ -23,7 +23,7 @@ export function InstructorSection() {
         {/* 48px below label row -> 5/7 sticky two-column layout */}
         <div className="mt-[var(--space-48)] grid grid-cols-1 items-start gap-[var(--space-24)] lg:grid-cols-12">
           <div className="space-y-[var(--space-24)] lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[#0B0B0C] text-[#F3EFE6]">
+            <div className={`relative flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[#0B0B0C] text-[#F3EFE6] ${instructor.portraitImage ? "aspect-[4/5]" : "min-h-[260px] lg:min-h-[360px]"}`}>
               {instructor.portraitImage ? (
                 <>
                   <Image
@@ -43,7 +43,7 @@ export function InstructorSection() {
                   />
                 </>
               ) : (
-                <div className="relative flex h-full w-full flex-col justify-between p-[var(--space-24)] md:p-[40px]">
+                <div className="relative flex w-full flex-1 flex-col gap-[var(--space-24)] p-[var(--space-24)] md:p-[40px]">
                   <div
                     aria-hidden="true"
                     className="film-grain pointer-events-none absolute inset-0 opacity-15"
@@ -73,7 +73,7 @@ export function InstructorSection() {
                     )}
                   </div>
 
-                  <div className="relative z-10 flex items-center justify-between border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[15px] text-[#C9C5BA]">
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[15px] text-[#C9C5BA]">
                     <span>{ACADEMY_CONFIG.brand.fullName}</span>
                     <span>Live cohorts</span>
                   </div>
@@ -146,7 +146,7 @@ export function InstructorSection() {
             </div>
 
             <blockquote className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
-              <p className="font-serif text-[32px] leading-[1.18] italic tracking-[-0.015em] text-[#2A2823]">
+              <p className="font-serif text-[clamp(25px,3.2vw,32px)] leading-[1.25] italic tracking-[-0.015em] text-[#2A2823]">
                 &ldquo;{instructor.quote}&rdquo;
               </p>
               <footer className="mt-[var(--space-16)] text-[15px] font-medium text-[#4A463F]">

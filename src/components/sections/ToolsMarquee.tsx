@@ -85,7 +85,7 @@ export function ToolsMarquee() {
           {[...items, ...items].map((tool, index) => (
             <div
               key={`${tool}-${index}`}
-              className="flex shrink-0 items-center gap-[var(--space-32)]"
+              className={`flex shrink-0 items-center gap-[var(--space-32)] ${index >= items.length ? "motion-reduce:hidden" : ""}`}
               aria-hidden={index >= items.length}
             >
               <span className="font-sans text-[20px] font-medium tracking-[-0.015em] text-[#F3EFE6] sm:text-[24px]">

@@ -33,16 +33,17 @@ export function Navbar({ onEnroll }: NavbarProps) {
     : ACADEMY_CONFIG.nav.waitlistLabel;
 
   return (
-    <header className="fixed top-[var(--space-16)] right-0 left-0 z-50">
+    <header className="academy-nav fixed top-[var(--space-16)] right-0 left-0 z-50">
       <div className="youvo-container">
         <nav
+          id="academy-nav"
           aria-label="Primary navigation"
           style={{
             backgroundColor: "var(--nav-bg)",
             color: "var(--nav-fg)",
             borderColor: "var(--nav-border)",
           }}
-          className="flex min-h-[var(--nav-height)] items-center justify-between rounded-full border px-[var(--space-16)] py-[var(--space-8)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl transition-colors duration-200 sm:px-[var(--space-24)]"
+          className="flex min-h-[var(--nav-height)] items-center justify-between gap-1 rounded-full border px-2 py-[var(--space-8)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl min-[400px]:px-[var(--space-16)] sm:px-[var(--space-24)]"
         >
           {/* Brand Lockup */}
           <a
@@ -51,18 +52,18 @@ export function Navbar({ onEnroll }: NavbarProps) {
               e.preventDefault();
               handleNavClick("#hero-section");
             }}
-            className="flex items-baseline gap-[var(--space-8)] rounded-full px-[var(--space-8)] py-[var(--space-4)]"
+            className="flex shrink-0 items-baseline gap-1 rounded-full px-1 py-[var(--space-4)] min-[400px]:gap-[var(--space-8)] min-[400px]:px-[var(--space-8)]"
           >
             <span className="font-sans text-[20px] font-semibold leading-none tracking-[-0.02em]">
               {ACADEMY_CONFIG.brand.name}
             </span>
-            <span className="youvo-mono opacity-80">
+            <span className="font-mono text-[10px] leading-snug font-medium whitespace-nowrap opacity-90 min-[400px]:text-[13px] min-[400px]:tracking-[0.045em]">
               {ACADEMY_CONFIG.brand.subname}
             </span>
           </a>
 
           {/* Desktop Links with CSS sliding underline */}
-          <ul className="hidden items-center gap-[var(--space-8)] md:flex">
+          <ul className="hidden items-center gap-[var(--space-8)] lg:flex">
             {ACADEMY_CONFIG.nav.links.map((item) => (
               <li key={item.href}>
                 <a
@@ -80,25 +81,26 @@ export function Navbar({ onEnroll }: NavbarProps) {
           </ul>
 
           {/* Right CTA */}
-          <div className="flex items-center gap-[var(--space-8)]">
+          <div className="flex shrink-0 items-center gap-[var(--space-8)]">
             <MagneticButton
               onClick={() => {
                 trackEvent("cta_click", { location: "navbar", label: ctaLabel });
                 onEnroll("essentials", "navbar");
               }}
               wipeVariant="ink"
-              className="inline-flex items-center rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C]"
+              className="inline-flex items-center rounded-full bg-[#D4FF3F] px-3 py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C] min-[400px]:px-[var(--space-24)]"
             >
               <span>{ctaLabel}</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowUpRight className="hidden h-4 w-4 min-[400px]:block" aria-hidden="true" />
             </MagneticButton>
 
             <button
               type="button"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
+              aria-controls={menuOpen ? "academy-mobile-menu" : undefined}
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-current/20 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-current/20 lg:hidden"
             >
               {menuOpen ? (
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -112,12 +114,14 @@ export function Navbar({ onEnroll }: NavbarProps) {
         {/* Mobile Drawer */}
         {menuOpen && (
           <div
+            id="academy-mobile-menu"
+            data-lenis-prevent
             style={{
               backgroundColor: "var(--nav-bg)",
               color: "var(--nav-fg)",
               borderColor: "var(--nav-border)",
             }}
-            className="mt-[var(--space-8)] rounded-[var(--radius-panel)] border p-[var(--space-16)] shadow-xl backdrop-blur-xl md:hidden"
+            className="mt-[var(--space-8)] max-h-[calc(100dvh-var(--nav-h)-var(--space-24))] overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border p-[var(--space-16)] shadow-xl backdrop-blur-xl lg:hidden"
           >
             <ul className="flex flex-col gap-[var(--space-4)]">
               {ACADEMY_CONFIG.nav.links.map((item) => (

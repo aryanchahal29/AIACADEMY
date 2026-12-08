@@ -42,9 +42,6 @@ export function YouVoLanding() {
       <ThemeScrollController>
         <IntroCurtain />
 
-        {/* Subtle ambient 3D background stage for middle scroll sections */}
-        <PersistentStage />
-
         {/* Subtle editorial film-grain overlay */}
         <div
           aria-hidden="true"
@@ -56,13 +53,16 @@ export function YouVoLanding() {
         <main id="main-content" className="relative z-10">
           <HeroSection onOpenIntro={() => setIntroOpen(true)} />
           <ToolsMarquee />
-          <WhyYouVoSection />
-          <CoursesSection onEnroll={handleOpenEnroll} />
-          <CurriculumSection onEnroll={handleOpenEnroll} />
-          <MethodSection />
-          <InstructorSection />
-          <ShowcaseSection />
-          <FaqSection />
+          <div className="academy-light-content theme-light relative isolate pb-[var(--space-48)] lg:pb-[var(--space-64)]">
+            <PersistentStage />
+            <WhyYouVoSection />
+            <CoursesSection onEnroll={handleOpenEnroll} />
+            <CurriculumSection onEnroll={handleOpenEnroll} />
+            <MethodSection />
+            <InstructorSection />
+            <ShowcaseSection />
+            <FaqSection />
+          </div>
           <FinalCtaSection onEnroll={handleOpenEnroll} />
         </main>
 

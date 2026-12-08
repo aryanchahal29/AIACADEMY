@@ -17,7 +17,7 @@ const OrbitCanvas = dynamic(
 const MAX_DRAG_PITCH_RAD = (20 * Math.PI) / 180; // ±20 degrees vertical limit
 
 function CardIcon({ name }: { name: HeroFloatingCard["iconName"] }) {
-  const cls = "h-4 w-4 text-[#D4FF3F]";
+  const cls = "size-4 shrink-0 text-[#D4FF3F]";
   switch (name) {
     case "terminal":
       return <Terminal className={cls} aria-hidden="true" />;
@@ -41,7 +41,7 @@ const DEFAULT_SATELLITE_POINTS: SatelliteScreenPoint[] = [
  * Hero right-column centerpiece:
  * - "The Orbit" sphere + 20-deg orbiting ring (reused at dissolve=1 in Final CTA)
  * - Static PNG fallback on mobile, low-power devices, and prefers-reduced-motion
- * - 4 corner glass cards >= 232px wide kept >= 24px clear of sphere & ring
+ * - 4 corner glass cards sized to fit the stage
  * - Live 1px ivory-25% lines joining each moving satellite to its card
  */
 export function HeroCenterpiece() {
@@ -214,7 +214,7 @@ export function HeroCenterpiece() {
     <div className="relative flex flex-col">
       <div
         ref={stageRef}
-        className="relative mx-auto flex h-[320px] w-full cursor-grab select-none items-center justify-center active:cursor-grabbing sm:h-[400px] lg:h-[450px] xl:h-[500px]"
+        className={`relative mx-auto flex h-[clamp(240px,78vw,320px)] w-full select-none items-center justify-center sm:h-[400px] lg:h-[450px] xl:h-[500px] ${showLive3D ? "cursor-grab active:cursor-grabbing" : ""}`}
       >
         {/* 3D Orbit Canvas on capable desktop; static PNG render on mobile/low-power/reduced-motion */}
         <div className="relative z-10 h-full w-full overflow-hidden">
@@ -235,6 +235,7 @@ export function HeroCenterpiece() {
                 width={1000}
                 height={840}
                 priority
+                sizes="(max-width: 767px) 340px, (max-width: 1023px) 90vw, 55vw"
                 className="h-auto max-h-full w-full max-w-[340px] object-contain md:max-w-[92%]"
               />
             </div>
@@ -265,7 +266,7 @@ export function HeroCenterpiece() {
           </g>
         </svg>
 
-        {/* 4 Outer-Edge Corner Glass Cards (min 232px wide, >= 24px gap from sphere & ring) */}
+        {/* Floating cards at the stage corners */}
         <div className="pointer-events-none absolute inset-0 z-20 hidden md:block">
           {ACADEMY_CONFIG.hero.floatingCards.map((card, index) => (
             <div
@@ -273,17 +274,17 @@ export function HeroCenterpiece() {
               ref={(el) => {
                 cardRefs.current[index] = el;
               }}
-              className={`pointer-events-auto absolute ${card.positionClass} will-change-transform`}
+              className={`pointer-events-auto absolute w-[min(232px,45%)] ${card.positionClass} will-change-transform`}
             >
-              <div className="flex min-w-[232px] items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-1 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-1 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/16 bg-[#0B0B0C]/80">
                   <CardIcon name={card.iconName} />
                 </span>
                 <div className="min-w-0">
-                  <p className="whitespace-nowrap text-[15px] font-medium leading-snug text-[#F3EFE6]">
+                  <p className="text-[15px] font-medium leading-snug text-[#F3EFE6]">
                     {card.label}
                   </p>
-                  <p className="whitespace-nowrap text-[14px] leading-snug text-[#C9C5BA]">
+                  <p className="text-[14px] leading-snug text-[#C9C5BA]">
                     {card.sublabel}
                   </p>
                 </div>
@@ -312,14 +313,14 @@ export function HeroCenterpiece() {
         {ACADEMY_CONFIG.hero.floatingCards.map((card) => (
           <div
             key={card.id}
-            className="flex items-center gap-[var(--space-8)] rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-12)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px]"
+            className="flex items-start gap-[var(--space-8)] rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-12)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px]"
           >
             <CardIcon name={card.iconName} />
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-medium text-[#F3EFE6]">
+              <p className="text-[14px] font-medium leading-snug text-[#F3EFE6]">
                 {card.label}
               </p>
-              <p className="truncate text-[14px] text-[#C9C5BA]">
+              <p className="mt-1 text-[14px] leading-snug text-[#C9C5BA]">
                 {card.sublabel}
               </p>
             </div>

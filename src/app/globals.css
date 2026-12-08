@@ -40,18 +40,52 @@
   /* Motion Token */
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Scroll-Linked Theme Variables (0 = Power / Dark, 1 = Intelligence / Ivory) */
-  --theme-progress: 0;
-  --surface-bg: #0b0b0c;
-  --surface-fg: #f3efe6;
-  --surface-muted: #c9c5ba;
-  --surface-label: #b5b1a6;
+  --nav-bg: rgba(14, 14, 17, 0.94);
+  --nav-fg: var(--ivory-body);
+  --nav-border: rgba(243, 239, 230, 0.18);
+  --nav-focus: var(--accent-volt);
+  --theme-blend-height: 48px;
+}
+
+:root,
+.theme-dark {
+  --surface-bg: var(--ink-black);
+  --surface-fg: var(--ivory-body);
+  --surface-muted: var(--ivory-secondary);
+  --surface-label: var(--ivory-label);
   --surface-border: rgba(243, 239, 230, 0.16);
   --surface-card: #141417;
   --surface-card-elevated: #19191d;
-  --nav-bg: rgba(14, 14, 17, 0.94);
-  --nav-fg: #f3efe6;
-  --nav-border: rgba(243, 239, 230, 0.18);
+  --focus-color: var(--accent-volt);
+}
+
+.theme-light {
+  --surface-bg: var(--ivory);
+  --surface-fg: var(--ink-body);
+  --surface-muted: var(--ink-secondary);
+  --surface-label: var(--ink-label);
+  --surface-border: rgba(11, 11, 12, 0.18);
+  --surface-card: #ece6da;
+  --surface-card-elevated: #faf7f0;
+  --focus-color: var(--ink-black);
+}
+
+:root[data-academy-nav-theme="light"] {
+  --nav-bg: rgba(247, 244, 237, 0.94);
+  --nav-fg: var(--ink-body);
+  --nav-border: rgba(11, 11, 12, 0.18);
+  --nav-focus: var(--ink-black);
+}
+
+/* Keep the color blend inside the empty space above each group's content. */
+.academy-light-content {
+  background: linear-gradient(var(--ink-black), var(--ivory) var(--theme-blend-height));
+  color: var(--surface-fg);
+  clip-path: inset(0);
+}
+
+.academy-enrollment-surface {
+  background: linear-gradient(var(--ivory), var(--ink-black) var(--theme-blend-height));
 }
 
 @theme inline {
@@ -77,7 +111,6 @@ body {
   font-size: 18px;
   line-height: 1.6;
   overflow-x: clip;
-  transition: background-color 80ms linear, color 80ms linear;
 }
 
 /* Native Cursors Strictly Enforced */
@@ -118,9 +151,10 @@ textarea {
 /* Typography Scale (Minimums: Body 18px, Card 17px, Meta 15px, Glass sub 14px, Mono 13px) */
 .youvo-h2 {
   font-family: var(--font-serif);
-  font-size: clamp(40px, 5.6vw, 84px);
-  line-height: 1.02;
+  font-size: clamp(36px, 5.6vw, 84px);
+  line-height: 1.08;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .youvo-h3-serif {
@@ -147,25 +181,17 @@ textarea {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.045em;
 }
 
 /* Theme-aware Keyboard Focus Indicators (2px outline, 3px offset) */
 :focus-visible {
-  outline: 2px solid var(--accent-volt);
+  outline: 2px solid var(--focus-color);
   outline-offset: 3px;
 }
 
-.theme-light :focus-visible,
-.theme-light:focus-visible {
-  outline: 2px solid var(--ink-black);
-  outline-offset: 3px;
-}
-
-.theme-dark :focus-visible,
-.theme-dark:focus-visible {
-  outline: 2px solid var(--accent-volt);
-  outline-offset: 3px;
+.academy-nav {
+  --focus-color: var(--nav-focus);
 }
 
 /* Text selection */
@@ -179,25 +205,6 @@ textarea {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 180px 180px;
-}
-
-/* Rotating circular badge (text ring only, centered, paused on hover) */
-@keyframes youvo-spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.badge-spin-group {
-  transform-origin: 80px 80px;
-  animation: youvo-spin-slow 28s linear infinite;
-}
-
-.badge-rotator:hover .badge-spin-group {
-  animation-play-state: paused;
 }
 
 /* Intro wordmark line sweep */
@@ -225,7 +232,6 @@ textarea {
 
 /* Respect prefers-reduced-motion globally */
 @media (prefers-reduced-motion: reduce) {
-  .badge-spin-group,
   .animate-volt-sweep {
     animation: none !important;
   }

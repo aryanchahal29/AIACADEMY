@@ -159,7 +159,6 @@ export const ACADEMY_CONFIG = {
     primaryCta: "See the courses",
     secondaryCta: "Watch intro",
     trustRow: "Small live cohorts · Max [N] seats · Taught by [Your name]",
-    rotatingBadgeText: "LEARN AI • BUILD AI • LEAD WITH AI • ",
     introModal: {
       eyebrow: "00 — Intro",
       title: "Inside YouVo AI Academy",

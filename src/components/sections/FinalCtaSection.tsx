@@ -28,12 +28,12 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
   return (
     <section
       id="final-cta"
-      className="theme-dark youvo-section-last relative overflow-hidden text-[#F3EFE6]"
+      className="academy-enrollment-surface theme-dark youvo-section-last relative overflow-hidden text-[#F3EFE6]"
     >
       {/* Reuse "The Orbit" at dissolve = 1 (full lattice sphere + orbiting ring) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-45"
+        className="pointer-events-none absolute inset-x-0 top-[var(--theme-blend-height)] bottom-0 flex items-center justify-center opacity-65"
       >
         {canRender3D ? (
           <OrbitCanvas
@@ -49,7 +49,8 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
             alt=""
             width={840}
             height={840}
-            className="h-[360px] w-auto object-contain opacity-60 sm:h-[440px]"
+            sizes="(max-width: 639px) 100vw, 440px"
+            className="h-auto w-full max-w-[440px] object-contain"
           />
         )}
       </div>
@@ -57,18 +58,18 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
       {/* Dimming scrim so headline, 08 — Enrollment pill, and copy remain crisp */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.88)_26%,rgba(11,11,12,0.52)_65%,transparent_90%)]"
+        className="pointer-events-none absolute inset-x-0 top-[var(--theme-blend-height)] bottom-0 bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.76)_18%,rgba(11,11,12,0.44)_52%,transparent_84%)]"
       />
 
       <div className="youvo-container relative z-10 text-center">
-        <div className="mb-[var(--space-48)] flex justify-center">
+        <div className="mb-[var(--space-32)] flex justify-center sm:mb-[var(--space-48)]">
           <span className="youvo-mono inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
             {ACADEMY_CONFIG.finalCta.eyebrow}
           </span>
         </div>
 
         <TextReveal>
-          <h2 className="font-serif text-[clamp(56px,9vw,124px)] leading-[0.94] tracking-[-0.015em] text-[#F3EFE6]">
+          <h2 className="font-serif text-[clamp(48px,9vw,124px)] leading-none tracking-[-0.015em] text-[#F3EFE6]">
             {ACADEMY_CONFIG.finalCta.headlineStart}
             <em className="italic">{ACADEMY_CONFIG.finalCta.headlineItalic}</em>
           </h2>

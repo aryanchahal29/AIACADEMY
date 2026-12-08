@@ -168,7 +168,7 @@ export function ShowcaseSection() {
                           />
                         </div>
                       ) : (
-                        <div className="flex items-center justify-between rounded-[var(--radius-panel)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] px-[var(--space-24)] py-[var(--space-16)] text-[15px] text-[#4A463F]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] px-[var(--space-16)] py-[var(--space-16)] text-[15px] text-[#4A463F] sm:px-[var(--space-24)]">
                           <span className="flex items-center gap-[var(--space-8)] font-medium text-[#2A2823]">
                             <Layers
                               className="h-4 w-4 text-[#0B0B0C]"
@@ -176,7 +176,7 @@ export function ShowcaseSection() {
                             />
                             <span>Built live in cohort</span>
                           </span>
-                          <span>{project.mediaSlotNote}</span>
+                          {IS_DRAFT_MODE && <span>{project.mediaSlotNote}</span>}
                         </div>
                       )}
                     </div>

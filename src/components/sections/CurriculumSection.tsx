@@ -41,7 +41,9 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
   ) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
-      handleTrackSwitch(current === "essentials" ? "mastery" : "essentials");
+      const nextTrack = current === "essentials" ? "mastery" : "essentials";
+      handleTrackSwitch(nextTrack);
+      document.getElementById(`tab-${nextTrack}`)?.focus();
     }
   };
 
@@ -94,7 +96,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
             <div
               role="tablist"
               aria-label="Course curriculum tracks"
-              className="mt-[var(--space-32)] inline-flex rounded-full border border-[var(--surface-border)] bg-[var(--surface-card)] p-1.5"
+              className="mt-[var(--space-32)] inline-flex max-w-full rounded-full border border-[var(--surface-border)] bg-[var(--surface-card)] p-1.5"
             >
               {(
                 [
@@ -110,10 +112,11 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                     role="tab"
                     id={`tab-${tab.id}`}
                     aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
                     aria-controls={`panel-${tab.id}`}
                     onClick={() => handleTrackSwitch(tab.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
-                    className={`relative cursor-pointer rounded-full px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-medium transition-colors ${
+                    className={`relative cursor-pointer rounded-full px-3 py-[var(--space-12)] text-center text-[15px] leading-snug font-medium transition-colors sm:px-[var(--space-24)] ${
                       isSelected
                         ? "text-[#F3EFE6]"
                         : "text-[#2A2823] hover:opacity-75"

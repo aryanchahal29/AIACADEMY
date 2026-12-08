@@ -42,12 +42,13 @@ export function IntroVideoModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="intro-modal-title"
-      className="theme-dark fixed inset-0 z-[100] flex items-center justify-center bg-[#0B0B0C]/85 p-[var(--space-16)] backdrop-blur-sm"
+      data-lenis-prevent
+      className="theme-dark fixed inset-0 z-[100] flex justify-center overflow-y-auto overscroll-contain bg-[#0B0B0C]/85 p-[var(--space-16)] backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-2xl rounded-[var(--radius-card)] border border-[#F3EFE6]/16 bg-[#0B0B0C] p-[var(--space-24)] text-[#F3EFE6] shadow-2xl md:p-[40px]">
+      <div className="relative my-auto w-full min-w-0 max-w-2xl rounded-[var(--radius-card)] border border-[#F3EFE6]/16 bg-[#0B0B0C] p-[var(--space-16)] text-[#F3EFE6] shadow-2xl sm:p-[var(--space-24)] md:p-[40px]">
         <div className="flex items-start justify-between gap-[var(--space-16)] border-b border-[#F3EFE6]/12 pb-[var(--space-16)]">
           <div>
             <span className="youvo-mono text-[#D4FF3F]">
@@ -66,7 +67,7 @@ export function IntroVideoModal({
             type="button"
             onClick={onClose}
             aria-label="Close intro modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F3EFE6]/20 text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#F3EFE6]/20 text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -83,8 +84,8 @@ export function IntroVideoModal({
             />
           </div>
         ) : (
-          <div className="mt-[var(--space-24)] flex aspect-video w-full flex-col items-center justify-center rounded-[var(--radius-panel)] border border-[#F3EFE6]/14 bg-[#141417] p-[var(--space-24)] text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#D4FF3F] text-[#0B0B0C]">
+          <div className="mt-[var(--space-24)] flex min-h-36 w-full flex-col items-center justify-center rounded-[var(--radius-panel)] border border-[#F3EFE6]/14 bg-[#141417] p-[var(--space-16)] text-center sm:aspect-video sm:p-[var(--space-24)]">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#D4FF3F] text-[#0B0B0C] sm:size-14">
               <Play className="h-5 w-5 fill-current" aria-hidden="true" />
             </div>
             <p className="mt-[var(--space-16)] font-sans text-[17px] font-medium text-[#F3EFE6]">
