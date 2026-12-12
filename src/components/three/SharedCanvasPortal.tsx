@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerspectiveCamera, View } from "@react-three/drei";
+import { OrthographicCamera, PerspectiveCamera, View } from "@react-three/drei";
 import * as THREE from "three";
 import {
   createMarbleShadowTexture,
@@ -28,6 +28,7 @@ export interface SharedCanvasPortalProps {
 export interface SharedOrbitViewProps {
   isOnScreen: boolean;
   baseCameraZ: number;
+  cameraType?: "perspective" | "orthographic";
   children: React.ReactNode;
 }
 
@@ -83,6 +84,7 @@ function DemandRenderDriver({
 export function SharedOrbitView({
   isOnScreen,
   baseCameraZ,
+  cameraType = "perspective",
   children,
 }: SharedOrbitViewProps) {
   return (
@@ -92,13 +94,23 @@ export function SharedOrbitView({
       style={{ pointerEvents: "none", touchAction: "auto" }}
       className="pointer-events-none h-full w-full [&_*]:!pointer-events-none"
     >
-      <PerspectiveCamera
-        makeDefault
-        position={[0, 0, baseCameraZ]}
-        fov={35}
-        near={0.1}
-        far={50}
-      />
+      {cameraType === "orthographic" ? (
+        <OrthographicCamera
+          makeDefault
+          zoom={1}
+          position={[0, 0, baseCameraZ]}
+          near={0.1}
+          far={Math.max(100, baseCameraZ * 3)}
+        />
+      ) : (
+        <PerspectiveCamera
+          makeDefault
+          position={[0, 0, baseCameraZ]}
+          fov={35}
+          near={0.1}
+          far={50}
+        />
+      )}
       {children}
     </View>
   );

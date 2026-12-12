@@ -2,11 +2,20 @@
 
 import React, {
   Suspense,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { Bot, Layers, Terminal, Workflow } from "lucide-react";
+import {
+  Bot,
+  Clapperboard,
+  Layers,
+  MessageSquareText,
+  Terminal,
+  Workflow,
+} from "lucide-react";
 import {
   ACADEMY_CONFIG,
   type ConnectorStyle,
@@ -36,6 +45,8 @@ import {
   formatCubicBezierPath,
   getClockwiseDockOrder,
   hasTabletClearance,
+  HERO_CROWN_RETICLE_HALF_SPAN_DEG,
+  HERO_RETICLE_HALF_SPAN_DEG,
   HERO_RETICLE_SCALE,
   HOVER_CYCLE_INTERVAL_MS,
   HOVER_RESUME_DELAY_MS,
@@ -45,8 +56,11 @@ import {
   PULSE_DURATION_MS,
   PULSE_START_MS,
   sampleBezierAtArcLength,
+  solveHeroCrownLayout,
   TRAIL_DOT_COUNT,
   TRAIL_SPAN_PX,
+  type CrownCardMetric,
+  type CrownLayoutSolution,
   type CubicBezier2D,
   type Point2D,
   type Rect2D,
@@ -65,6 +79,10 @@ const DEFAULT_SATELLITE_POINTS: SatelliteScreenPoint[] = [
   { xPct: 37, yPct: 66 },
   { xPct: 63, yPct: 64 },
 ];
+
+const ENABLED_HERO_CARDS: readonly HeroFloatingCard[] =
+  ACADEMY_CONFIG.hero.floatingCards.filter((card) => card.enabled);
+const IS_CROWN_CONFIGURED = ENABLED_HERO_CARDS.length > 4;
 
 // Lazy-loaded only when ACADEMY_CONFIG.connectorStyle === "legacy"
 const LazyConnectorsLegacy = React.lazy(() =>
@@ -92,7 +110,31 @@ function CardIcon({
       return <Workflow className={cls} aria-hidden="true" />;
     case "bot":
       return <Bot className={cls} aria-hidden="true" />;
+    case "clapperboard":
+      return <Clapperboard className={cls} aria-hidden="true" />;
+    case "message-square-text":
+      return <MessageSquareText className={cls} aria-hidden="true" />;
   }
+}
+
+function getCssFallbackCrownPosition(card: HeroFloatingCard): string {
+  const deg = ((card.dockAngle % 360) + 360) % 360;
+  if (Math.abs(deg - 90) < 1) {
+    return "min-[1200px]:-top-[86px] min-[1200px]:left-1/2 min-[1200px]:-translate-x-1/2";
+  }
+  if (Math.abs(deg - 270) < 1) {
+    return "min-[1200px]:-bottom-[86px] min-[1200px]:left-1/2 min-[1200px]:-translate-x-1/2";
+  }
+  if (deg > 90 && deg < 180) {
+    return "min-[1200px]:top-0 min-[1200px]:left-0";
+  }
+  if (deg > 0 && deg < 90) {
+    return "min-[1200px]:top-0 min-[1200px]:right-0";
+  }
+  if (deg > 270 && deg < 360) {
+    return "min-[1200px]:bottom-0 min-[1200px]:right-0";
+  }
+  return "min-[1200px]:bottom-0 min-[1200px]:left-0";
 }
 
 function getPortPositionClass(portSide: HeroFloatingCard["portSide"]): string {
@@ -144,17 +186,38 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
   const { canRender3D, canvasReady, assets } = useSharedWebGL();
   const [hasInteracted, setHasInteracted] = useState(false);
   const [activeDock, setActiveDock] = useState<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [crownLayout, setCrownLayout] = useState<{
+    resolved: boolean;
+    active: boolean;
+    solution: CrownLayoutSolution | null;
+  }>({
+    resolved: false,
+    active: false,
+    solution: null,
+  });
 
   const isLegacyConnectors =
     (ACADEMY_CONFIG.connectorStyle as ConnectorStyle) === "legacy";
 
+  const isCrownActive =
+    IS_CROWN_CONFIGURED && !isLegacyConnectors && crownLayout.active;
+  const forceHeroFallback =
+    IS_CROWN_CONFIGURED &&
+    !isLegacyConnectors &&
+    (!crownLayout.resolved || !crownLayout.active);
+
   const showLive3D =
+    !forceHeroFallback &&
     canRender3D &&
     canvasReady &&
     Boolean(assets.envMap && assets.marbleColorMap);
 
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const cardListRef = useRef<HTMLUListElement | null>(null);
+  const dragPillRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   const cardBoxRefs = useRef<(HTMLDivElement | null)[]>([]);
   const iconTileRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const portRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -186,6 +249,18 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
   const introReadyRef = useRef(introReady);
   const showLive3DRef = useRef(showLive3D);
   const lastCommittedActiveDockRef = useRef<number | null>(null);
+  const crownActiveRef = useRef<boolean>(false);
+  const crownSolutionRef = useRef<CrownLayoutSolution | null>(null);
+  const cachedCrownMetricsRef = useRef<Record<string, CrownCardMetric[]>>({});
+  const cachedDragSizeRef = useRef<{ w: number; h: number }>({ w: 158, h: 34 });
+
+  useEffect(() => {
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     introReadyRef.current = introReady;
@@ -198,20 +273,208 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
     }
   }, [showLive3D]);
 
+  const clearCrownCardInlineStyles = useCallback(() => {
+    for (let i = 0; i < ENABLED_HERO_CARDS.length; i++) {
+      const li = cardRefs.current[i];
+      const box = cardBoxRefs.current[i];
+      const tile = iconTileRefs.current[i];
+      const port = portRefs.current[i];
+      if (li) li.style.transform = "";
+      if (box) box.style.borderColor = "";
+      if (tile) {
+        tile.style.backgroundColor = "";
+        tile.style.borderColor = "";
+        tile.style.color = "";
+      }
+      if (port) {
+        port.style.opacity = "0";
+        port.style.transform = "";
+      }
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!IS_CROWN_CONFIGURED || isLegacyConnectors) {
+      crownActiveRef.current = false;
+      crownSolutionRef.current = null;
+      return;
+    }
+
+    const evaluateCrownLayout = () => {
+      const viewportW = window.innerWidth;
+      const viewportH = window.innerHeight;
+      const wrapperEl = wrapperRef.current;
+
+      if (viewportW < 1200 || !wrapperEl) {
+        crownActiveRef.current = false;
+        crownSolutionRef.current = null;
+        clearCrownCardInlineStyles();
+        setCrownLayout((prev) =>
+          prev.resolved && !prev.active && prev.solution === null
+            ? prev
+            : { resolved: true, active: false, solution: null }
+        );
+        return;
+      }
+
+      const stageW = wrapperEl.clientWidth;
+      if (stageW <= 0) return;
+
+      const tier = viewportW >= 1280 ? "xl" : "lg";
+      const stageBaseH = tier === "xl" ? 500 : 450;
+      const expectedCardW =
+        tier === "xl" ? Math.min(232, stageW * 0.45) : Math.min(212, stageW * 0.42);
+
+      const pillEl = dragPillRef.current;
+      if (pillEl && pillEl.offsetWidth > 0 && pillEl.offsetHeight > 0) {
+        cachedDragSizeRef.current = {
+          w: pillEl.offsetWidth,
+          h: pillEl.offsetHeight,
+        };
+      }
+
+      const firstBox = cardBoxRefs.current[0];
+      const boxesAreCrownSized =
+        Boolean(firstBox) &&
+        Math.abs((firstBox?.offsetWidth ?? 0) - expectedCardW) <= 2;
+
+      let cardMetrics: CrownCardMetric[];
+      if (boxesAreCrownSized) {
+        cardMetrics = ENABLED_HERO_CARDS.map((card, i) => {
+          const box = cardBoxRefs.current[i];
+          return {
+            id: card.id,
+            dockAngle: card.dockAngle,
+            portSide: card.portSide,
+            width: box && box.offsetWidth > 0 ? box.offsetWidth : expectedCardW,
+            height: box && box.offsetHeight > 0 ? box.offsetHeight : 66.2,
+          };
+        });
+        cachedCrownMetricsRef.current[tier] = cardMetrics;
+      } else if (cachedCrownMetricsRef.current[tier]) {
+        cardMetrics = cachedCrownMetricsRef.current[tier];
+      } else {
+        const baseCornerH = tier === "xl" ? 66.2 : 63.8;
+        const baseWrapH = tier === "xl" ? 87.2 : 84.8;
+        cardMetrics = ENABLED_HERO_CARDS.map((card) => ({
+          id: card.id,
+          dockAngle: card.dockAngle,
+          portSide: card.portSide,
+          width: expectedCardW,
+          height: card.sublabel.length > 20 ? baseWrapH : baseCornerH,
+        }));
+      }
+
+      const navEl = document.getElementById("academy-nav");
+      const navBottom = navEl ? navEl.getBoundingClientRect().bottom : 80;
+
+      const wrapperRect = wrapperEl.getBoundingClientRect();
+      const stageEl = stageRef.current;
+      let naturalCyViewport: number;
+      if (crownActiveRef.current && stageEl) {
+        naturalCyViewport = wrapperRect.top + stageEl.offsetHeight * 0.5;
+      } else {
+        const heroEl = document.getElementById("hero-section");
+        const heroTop = heroEl ? heroEl.getBoundingClientRect().top : 0;
+        const heroStyle = heroEl ? window.getComputedStyle(heroEl) : null;
+        const heroPt = heroStyle ? parseFloat(heroStyle.paddingTop) || 136 : 136;
+        const heroPb = heroStyle ? parseFloat(heroStyle.paddingBottom) || 32 : 32;
+        const availPad = Math.max(stageBaseH, viewportH - heroPt - heroPb);
+        naturalCyViewport = heroTop + heroPt + availPad * 0.5;
+      }
+
+      const solution = solveHeroCrownLayout({
+        viewportW,
+        viewportH,
+        navBottom,
+        stageW,
+        stageBaseH,
+        naturalCyViewport,
+        cards: cardMetrics,
+        dragPillW: cachedDragSizeRef.current.w,
+        dragPillH: cachedDragSizeRef.current.h,
+        baseCameraZ: HERO_BASE_CAMERA_Z,
+        aspectThreshold: HERO_ASPECT_THRESHOLD,
+      });
+
+      if (solution.satisfied) {
+        crownActiveRef.current = true;
+        crownSolutionRef.current = solution;
+        setCrownLayout((prev) => {
+          if (
+            prev.resolved &&
+            prev.active &&
+            prev.solution &&
+            Math.abs(prev.solution.scale - solution.scale) < 0.001 &&
+            Math.abs(prev.solution.stageH - solution.stageH) < 0.5 &&
+            Math.abs(prev.solution.stageTopOffset - solution.stageTopOffset) < 0.5 &&
+            prev.solution.dragHintMode === solution.dragHintMode &&
+            Math.abs(prev.solution.dragHintLeft - solution.dragHintLeft) < 0.5 &&
+            Math.abs(prev.solution.dragHintTop - solution.dragHintTop) < 0.5 &&
+            prev.solution.cardPositions.length === solution.cardPositions.length &&
+            prev.solution.cardPositions.every(
+              (p, idx) =>
+                Math.abs(p.left - solution.cardPositions[idx].left) < 0.5 &&
+                Math.abs(p.top - solution.cardPositions[idx].top) < 0.5
+            )
+          ) {
+            return prev;
+          }
+          return { resolved: true, active: true, solution };
+        });
+      } else {
+        crownActiveRef.current = false;
+        crownSolutionRef.current = null;
+        clearCrownCardInlineStyles();
+        setCrownLayout((prev) =>
+          prev.resolved && !prev.active && prev.solution === null
+            ? prev
+            : { resolved: true, active: false, solution: null }
+        );
+      }
+    };
+
+    evaluateCrownLayout();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(evaluateCrownLayout);
+      if (wrapperRef.current) ro.observe(wrapperRef.current);
+      for (const box of cardBoxRefs.current) {
+        if (box) ro.observe(box);
+      }
+    }
+
+    let fontsCancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!fontsCancelled) evaluateCrownLayout();
+      });
+    }
+
+    window.addEventListener("resize", evaluateCrownLayout);
+    return () => {
+      fontsCancelled = true;
+      ro?.disconnect();
+      window.removeEventListener("resize", evaluateCrownLayout);
+    };
+  }, [clearCrownCardInlineStyles, isLegacyConnectors]);
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
 
-    const cards: readonly HeroFloatingCard[] = ACADEMY_CONFIG.hero.floatingCards;
+    const cards: readonly HeroFloatingCard[] = ENABLED_HERO_CARDS;
     const cardCount = cards.length;
+    if (cardCount === 0) return;
     const clockwiseOrder = getClockwiseDockOrder(cards);
 
     const finePointer = window.matchMedia(
       "(hover: hover) and (pointer: fine)"
     ).matches;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const reduced =
+      reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reduced && isLegacyConnectors) return;
 
@@ -314,9 +577,31 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
       viewportW: number,
       applyShiftDelta: boolean
     ): boolean => {
-      if (viewportW < 768 || stageRect.width <= 0 || stageRect.height <= 0) {
+      if (IS_CROWN_CONFIGURED) {
+        if (
+          viewportW < 1200 ||
+          !crownActiveRef.current ||
+          !crownSolutionRef.current?.satisfied ||
+          stageRect.width <= 0 ||
+          stageRect.height <= 0
+        ) {
+          return false;
+        }
+      } else if (
+        viewportW < 768 ||
+        stageRect.width <= 0 ||
+        stageRect.height <= 0
+      ) {
         return false;
       }
+
+      const heroScale =
+        IS_CROWN_CONFIGURED && crownSolutionRef.current
+          ? crownSolutionRef.current.scale
+          : 1;
+      const reticleHalfSpanDeg = IS_CROWN_CONFIGURED
+        ? HERO_CROWN_RETICLE_HALF_SPAN_DEG
+        : HERO_RETICLE_HALF_SPAN_DEG;
 
       const proj = orbitProjectionRef.current;
       let cx: number;
@@ -335,7 +620,10 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           stageRect.width,
           stageRect.height,
           HERO_BASE_CAMERA_Z,
-          HERO_ASPECT_THRESHOLD
+          HERO_ASPECT_THRESHOLD,
+          35,
+          1.35,
+          heroScale
         );
         cx = est.cx;
         cy = est.cy;
@@ -395,7 +683,8 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           cx,
           cy,
           reticleRadius,
-          card.dockAngle
+          card.dockAngle,
+          reticleHalfSpanDeg
         );
         const bez = buildLeaderBezier(
           { x: portPoints[i].x, y: portPoints[i].y },
@@ -409,7 +698,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
         linePaths[i] = formatCubicBezierPath(bez);
       }
 
-      if (viewportW >= 768 && viewportW < 1024) {
+      if (!IS_CROWN_CONFIGURED && viewportW >= 768 && viewportW < 1024) {
         return hasTabletClearance(cx, cy, modelRadius, cardBoxes, beziers);
       }
       return true;
@@ -570,9 +859,8 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
 
       // Phase 2: Pure geometry & reduced-motion highlight state
       const docksVisible = computeDocksFrameGeometry(stageRect, viewportW, false);
-      const staticInteractiveIdx = finePointer
-        ? (hoveredCardIdx ?? focusedCardIdx)
-        : null;
+      const staticInteractiveIdx =
+        (finePointer ? hoveredCardIdx : null) ?? focusedCardIdx;
 
       for (let i = 0; i < cardCount; i++) {
         const highlighted = docksVisible && staticInteractiveIdx === i;
@@ -595,6 +883,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
         if (reduced) updateStaticReducedDocks();
       });
       ro.observe(stage);
+      if (wrapperRef.current) ro.observe(wrapperRef.current);
       for (const el of cardRefs.current) {
         if (el) ro.observe(el);
       }
@@ -614,23 +903,13 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
       if (reduced) updateStaticReducedDocks();
     };
 
-    // Card hover & focus-within listeners (finePointer only; NO hover logic on touch)
+    // Card hover (finePointer only) & keyboard focus-within listeners
     const cardCleanupFns: Array<() => void> = [];
-    if (finePointer && !isLegacyConnectors) {
+    if (!isLegacyConnectors) {
       for (let i = 0; i < cardCount; i++) {
         const cardEl = cardRefs.current[i];
         if (!cardEl) continue;
 
-        const onCardPointerEnter = (e: PointerEvent) => {
-          if (e.pointerType === "touch") return;
-          hoveredCardIdx = i;
-          if (reduced) updateStaticReducedDocks();
-        };
-        const onCardPointerLeave = (e: PointerEvent) => {
-          if (e.pointerType === "touch") return;
-          if (hoveredCardIdx === i) hoveredCardIdx = null;
-          if (reduced) updateStaticReducedDocks();
-        };
         const onCardFocusIn = () => {
           focusedCardIdx = i;
           if (reduced) updateStaticReducedDocks();
@@ -642,22 +921,43 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           if (reduced) updateStaticReducedDocks();
         };
 
-        cardEl.addEventListener("pointerenter", onCardPointerEnter);
-        cardEl.addEventListener("pointerleave", onCardPointerLeave);
         cardEl.addEventListener("focusin", onCardFocusIn);
         cardEl.addEventListener("focusout", onCardFocusOut);
 
-        cardCleanupFns.push(() => {
-          cardEl.removeEventListener("pointerenter", onCardPointerEnter);
-          cardEl.removeEventListener("pointerleave", onCardPointerLeave);
-          cardEl.removeEventListener("focusin", onCardFocusIn);
-          cardEl.removeEventListener("focusout", onCardFocusOut);
-        });
+        if (finePointer) {
+          const onCardPointerEnter = (e: PointerEvent) => {
+            if (e.pointerType === "touch") return;
+            hoveredCardIdx = i;
+            if (reduced) updateStaticReducedDocks();
+          };
+          const onCardPointerLeave = (e: PointerEvent) => {
+            if (e.pointerType === "touch") return;
+            if (hoveredCardIdx === i) hoveredCardIdx = null;
+            if (reduced) updateStaticReducedDocks();
+          };
+          cardEl.addEventListener("pointerenter", onCardPointerEnter);
+          cardEl.addEventListener("pointerleave", onCardPointerLeave);
+          cardCleanupFns.push(() => {
+            cardEl.removeEventListener("pointerenter", onCardPointerEnter);
+            cardEl.removeEventListener("pointerleave", onCardPointerLeave);
+            cardEl.removeEventListener("focusin", onCardFocusIn);
+            cardEl.removeEventListener("focusout", onCardFocusOut);
+          });
+        } else {
+          cardCleanupFns.push(() => {
+            cardEl.removeEventListener("focusin", onCardFocusIn);
+            cardEl.removeEventListener("focusout", onCardFocusOut);
+          });
+        }
       }
     }
 
     // Reduced motion: static Docks overlay only, zero continuous rAF
     if (reduced) {
+      for (let i = 0; i < cardCount; i++) {
+        const el = cardRefs.current[i];
+        if (el) el.style.transform = "";
+      }
       updateStaticReducedDocks();
       window.addEventListener("resize", onResize);
       return () => {
@@ -694,9 +994,12 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
     let lastTickMs = performance.now();
 
     const pointerState = heroPointerRef.current;
+    const pointerTarget: HTMLElement =
+      IS_CROWN_CONFIGURED && wrapperRef.current ? wrapperRef.current : stage;
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || !showLive3DRef.current) return;
+      if (IS_CROWN_CONFIGURED && !crownActiveRef.current) return;
       setHasInteracted(true);
       pointerState.isDragging = true;
       lastDragX = e.clientX;
@@ -707,6 +1010,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
 
     const onStageEnter = () => {
       if (!finePointer) return;
+      if (IS_CROWN_CONFIGURED && !crownActiveRef.current) return;
       pointerState.isHovering = true;
     };
 
@@ -714,19 +1018,25 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
       if (e.pointerType !== "mouse" || !finePointer) return;
       const rect = stage.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        pointerState.isHovering =
+        const insideStage =
           e.clientX >= rect.left &&
           e.clientX <= rect.right &&
           e.clientY >= rect.top &&
           e.clientY <= rect.bottom;
-        targetX = Math.max(
-          -1,
-          Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)
-        );
-        targetY = Math.max(
-          -1,
-          Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)
-        );
+        pointerState.isHovering = insideStage;
+        if (insideStage) {
+          targetX = Math.max(
+            -1,
+            Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2)
+          );
+          targetY = Math.max(
+            -1,
+            Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2)
+          );
+        } else if (!pointerState.isDragging) {
+          targetX = 0;
+          targetY = 0;
+        }
       }
 
       if (pointerState.isDragging) {
@@ -811,7 +1121,15 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
         pointerState.pointerX = currentX;
         pointerState.pointerY = currentY;
 
+        const shouldFloatCards =
+          !IS_CROWN_CONFIGURED || crownActiveRef.current;
+
         for (let i = 0; i < cardCount; i++) {
+          if (!shouldFloatCards) {
+            nextShiftX[i] = 0;
+            nextShiftY[i] = 0;
+            continue;
+          }
           const card = cards[i];
           const omega = (Math.PI * 2) / card.floatPeriod;
           const floatY = Math.sin(elapsed * omega + card.floatDelay) * 6;
@@ -837,7 +1155,9 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
               const anchorX = isLeft ? cardLeft + layout.width - 6 : cardLeft + 6;
               const anchorY = isTop ? cardTop + layout.height - 12 : cardTop + 12;
               const sat =
-                satellitePointsRef.current[i] ?? DEFAULT_SATELLITE_POINTS[i];
+                satellitePointsRef.current[i] ??
+                DEFAULT_SATELLITE_POINTS[i] ??
+                { xPct: 50, yPct: 50 };
               legacyCoords[i].x1 = ((anchorX / stageWidth) * 100).toFixed(2);
               legacyCoords[i].y1 = ((anchorY / stageHeight) * 100).toFixed(2);
               legacyCoords[i].x2 = sat.xPct.toFixed(2);
@@ -875,11 +1195,14 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
             if (wasDragging) {
               wasDragging = false;
               signalElapsedMs = 0;
+              if (signalMode === "cooldown") {
+                signalMode = "idle";
+                cooldownFinishPulse = false;
+              }
             }
 
-            const interactiveIdx = finePointer
-              ? (hoveredCardIdx ?? focusedCardIdx)
-              : null;
+            const interactiveIdx =
+              (finePointer ? hoveredCardIdx : null) ?? focusedCardIdx;
 
             if (interactiveIdx !== null) {
               if (
@@ -997,11 +1320,17 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           for (let i = 0; i < cardCount; i++) {
             const el = cardRefs.current[i];
             if (!el) continue;
-            el.style.transform = `translate3d(${nextShiftX[i].toFixed(
-              1
-            )}px, ${nextShiftY[i].toFixed(1)}px, 0)`;
-            prevShiftX[i] = nextShiftX[i];
-            prevShiftY[i] = nextShiftY[i];
+            if (!shouldFloatCards) {
+              if (el.style.transform !== "") el.style.transform = "";
+              prevShiftX[i] = 0;
+              prevShiftY[i] = 0;
+            } else {
+              el.style.transform = `translate3d(${nextShiftX[i].toFixed(
+                1
+              )}px, ${nextShiftY[i].toFixed(1)}px, 0)`;
+              prevShiftX[i] = nextShiftX[i];
+              prevShiftY[i] = nextShiftY[i];
+            }
           }
 
           writeDocksVisuals(
@@ -1039,13 +1368,13 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    stage.addEventListener("pointerenter", onStageEnter);
-    stage.addEventListener("pointerdown", onPointerDown);
+    pointerTarget.addEventListener("pointerenter", onStageEnter);
+    pointerTarget.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", resetDragging);
     window.addEventListener("pointercancel", resetDragging);
     window.addEventListener("blur", resetDragging);
-    stage.addEventListener("pointerleave", onStageLeave);
+    pointerTarget.addEventListener("pointerleave", onStageLeave);
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVisibilityChange);
     rafId = window.requestAnimationFrame(tick);
@@ -1057,25 +1386,38 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
       commitActiveDock(null);
       io?.disconnect();
       ro?.disconnect();
-      stage.removeEventListener("pointerenter", onStageEnter);
-      stage.removeEventListener("pointerdown", onPointerDown);
+      pointerTarget.removeEventListener("pointerenter", onStageEnter);
+      pointerTarget.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", resetDragging);
       window.removeEventListener("pointercancel", resetDragging);
       window.removeEventListener("blur", resetDragging);
-      stage.removeEventListener("pointerleave", onStageLeave);
+      pointerTarget.removeEventListener("pointerleave", onStageLeave);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.cancelAnimationFrame(rafId);
       for (const cleanup of cardCleanupFns) cleanup();
     };
-  }, [heroPointerRef, isLegacyConnectors]);
+  }, [heroPointerRef, isLegacyConnectors, reducedMotion]);
+
+  const heroScale =
+    isCrownActive && crownLayout.solution ? crownLayout.solution.scale : 1;
+  const crownStageStyle: React.CSSProperties = {
+    touchAction: "pan-y",
+    ...(IS_CROWN_CONFIGURED && isCrownActive && crownLayout.solution
+      ? {
+          height: `${crownLayout.solution.stageH}px`,
+          top: `${crownLayout.solution.stageTopOffset.toFixed(1)}px`,
+          "--hero-fallback-scale": String(heroScale),
+        }
+      : {}),
+  };
 
   return (
-    <div className="relative flex flex-col">
+    <div ref={wrapperRef} className="relative flex flex-col">
       <div
         ref={stageRef}
-        style={{ touchAction: "pan-y" }}
+        style={crownStageStyle}
         className={`relative mx-auto flex h-[clamp(240px,78vw,320px)] w-full select-none items-center justify-center sm:h-[420px] lg:h-[450px] xl:h-[500px] ${
           showLive3D ? "cursor-grab active:cursor-grabbing" : ""
         }`}
@@ -1085,16 +1427,23 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           id="hero-orbit"
           className="relative h-full w-full overflow-hidden"
           baseCameraZ={HERO_BASE_CAMERA_Z}
+          forceFallback={forceHeroFallback}
           ariaLabel={
             isLegacyConnectors
               ? "Interactive 3D Neural Core marble sphere wrapped in a luminous node network with an orbiting ring and four satellites."
-              : "Interactive 3D Neural Core marble sphere wrapped in a glowing node network docked to four hero capability cards."
+              : `Interactive 3D Neural Core marble sphere wrapped in a glowing node network docked to ${
+                  IS_CROWN_CONFIGURED ? "six" : "four"
+                } hero capability cards.`
           }
           fallbackSrc="/images/orbit-fallback.png"
           fallbackWidth={1000}
           fallbackHeight={840}
           fallbackSizes="(max-width: 767px) 340px, (max-width: 1023px) 90vw, 55vw"
-          fallbackClassName="h-auto max-h-full w-full max-w-[340px] object-contain md:max-w-[78%]"
+          fallbackClassName={
+            IS_CROWN_CONFIGURED
+              ? "h-auto max-h-full w-full max-w-[340px] object-contain md:max-w-[78%] [transform:scale(var(--hero-fallback-scale,1))]"
+              : "h-auto max-h-full w-full max-w-[340px] object-contain md:max-w-[78%]"
+          }
           priorityFallback
         >
           {({ isOnScreen }) => (
@@ -1115,6 +1464,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
               maxTiltDeg={6}
               baseCameraZ={HERO_BASE_CAMERA_Z}
               aspectThreshold={HERO_ASPECT_THRESHOLD}
+              scale={heroScale}
               active={isOnScreen}
               activeDock={isLegacyConnectors ? undefined : activeDock}
               projectionRef={
@@ -1133,8 +1483,10 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           <svg
             ref={docksSvgRef}
             aria-hidden="true"
-            style={{ visibility: "hidden" }}
-            className="pointer-events-none absolute inset-0 z-[26] hidden h-full w-full md:block"
+            style={{ visibility: "hidden", overflow: "visible" }}
+            className={`pointer-events-none absolute inset-0 z-[26] hidden h-full w-full overflow-visible ${
+              IS_CROWN_CONFIGURED ? "min-[1200px]:block" : "md:block"
+            }`}
           >
             <g
               stroke="#F3EFE6"
@@ -1142,7 +1494,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
               strokeWidth="1"
               fill="none"
             >
-              {ACADEMY_CONFIG.hero.floatingCards.map((card, idx) => (
+              {ENABLED_HERO_CARDS.map((card, idx) => (
                 <path
                   key={`reticle-${card.id}`}
                   ref={(el) => {
@@ -1159,7 +1511,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
               strokeWidth="1.5"
               strokeLinecap="round"
             >
-              {ACADEMY_CONFIG.hero.floatingCards.map((card, idx) => (
+              {ENABLED_HERO_CARDS.map((card, idx) => (
                 <path
                   key={`leader-${card.id}`}
                   ref={(el) => {
@@ -1172,7 +1524,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
             </g>
 
             <g>
-              {ACADEMY_CONFIG.hero.floatingCards.map((card, idx) => (
+              {ENABLED_HERO_CARDS.map((card, idx) => (
                 <g key={`dock-${card.id}`}>
                   <circle
                     ref={(el) => {
@@ -1219,67 +1571,196 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           </svg>
         )}
 
-        {/* Floating cards at the stage corners (z-30 sits cleanly above shared Canvas z-[25] and Docks SVG z-[26]) */}
-        <div className="pointer-events-none absolute inset-0 z-30 hidden md:block">
-          {ACADEMY_CONFIG.hero.floatingCards.map((card, index) => (
-            <div
-              key={card.id}
-              ref={(el) => {
-                cardRefs.current[index] = el;
-              }}
-              className={`pointer-events-auto absolute w-[min(212px,42%)] xl:w-[min(232px,45%)] ${card.positionClass}`}
-            >
-              <div
+        {/* Legacy/4-card mode desktop floating cards inside stage (restores 4-card layout identically when new cards are disabled) */}
+        {!IS_CROWN_CONFIGURED && (
+          <ul
+            ref={cardListRef}
+            aria-label="Topics you will learn"
+            className="pointer-events-none absolute inset-0 z-30 m-0 hidden list-none p-0 md:block"
+          >
+            {ENABLED_HERO_CARDS.map((card, index) => (
+              <li
+                key={card.id}
                 ref={(el) => {
-                  cardBoxRefs.current[index] = el;
+                  cardRefs.current[index] = el;
                 }}
-                tabIndex={isLegacyConnectors ? undefined : 0}
-                className="relative flex items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.8)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
+                className={`pointer-events-auto absolute w-[min(212px,42%)] xl:w-[min(232px,45%)] ${card.positionClass}`}
               >
-                <span
+                <div
                   ref={(el) => {
-                    iconTileRefs.current[index] = el;
+                    cardBoxRefs.current[index] = el;
                   }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/16 bg-[#0B0B0C]/80 text-[#D4FF3F]"
+                  tabIndex={isLegacyConnectors ? undefined : 0}
+                  className="relative flex items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.8)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
                 >
-                  <CardIcon
-                    name={card.iconName}
-                    inheritColor={!isLegacyConnectors}
-                  />
-                </span>
-                <div className="min-w-0">
-                  <p className="type-glass-title whitespace-nowrap text-[#F3EFE6]">
-                    {card.label}
-                  </p>
-                  <p className="type-meta-glass text-[#C9C5BA]">
-                    {card.sublabel}
-                  </p>
-                </div>
-
-                {!isLegacyConnectors && (
                   <span
                     ref={(el) => {
-                      portRefs.current[index] = el;
+                      iconTileRefs.current[index] = el;
                     }}
-                    aria-hidden="true"
-                    style={{ transformOrigin: "center" }}
-                    className={`pointer-events-none absolute box-content h-[6px] w-[6px] rounded-full border border-[#0B0B0C] bg-[#D4FF3F] ${getPortPositionClass(
-                      card.portSide
-                    )}`}
-                  />
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/16 bg-[#0B0B0C]/80 text-[#D4FF3F]"
+                  >
+                    <CardIcon
+                      name={card.iconName}
+                      inheritColor={!isLegacyConnectors}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="type-glass-title whitespace-nowrap text-[#F3EFE6]">
+                      {card.label}
+                    </p>
+                    <p className="type-meta-glass text-[#C9C5BA]">
+                      {card.sublabel}
+                    </p>
+                  </div>
+
+                  {!isLegacyConnectors && (
+                    <span
+                      ref={(el) => {
+                        portRefs.current[index] = el;
+                      }}
+                      aria-hidden="true"
+                      style={{ opacity: 0, transformOrigin: "center" }}
+                      className={`pointer-events-none absolute box-content h-[6px] w-[6px] rounded-full border border-[#0B0B0C] bg-[#D4FF3F] ${getPortPositionClass(
+                        card.portSide
+                      )}`}
+                    />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {/* Bottom "Drag to rotate" hint pill (13px mono, fades after first interaction) */}
-      {showLive3D && (
-        <div className="mt-[var(--space-8)] hidden justify-center md:flex">
+      {/* 6-card Crown mode: single semantic <ul> switching cleanly between Crown (>=1200px & Section 5 satisfied) and 2x3 / 1-col grid */}
+      {IS_CROWN_CONFIGURED && (
+        <ul
+          ref={cardListRef}
+          aria-label="Topics you will learn"
+          style={
+            isCrownActive && crownLayout.solution
+              ? {
+                  height: `${crownLayout.solution.stageH}px`,
+                  top: `${crownLayout.solution.stageTopOffset.toFixed(1)}px`,
+                }
+              : undefined
+          }
+          className={
+            isCrownActive
+              ? "pointer-events-none absolute top-0 left-0 z-30 m-0 w-full list-none p-0"
+              : crownLayout.resolved
+                ? "m-0 mt-[var(--space-24)] grid list-none grid-cols-1 gap-[var(--space-12)] p-0 sm:grid-cols-2"
+                : "pointer-events-none m-0 mt-[var(--space-24)] grid list-none grid-cols-1 gap-[var(--space-12)] p-0 sm:grid-cols-2 min-[1200px]:pointer-events-none min-[1200px]:absolute min-[1200px]:inset-0 min-[1200px]:z-30 min-[1200px]:mt-0 min-[1200px]:block"
+          }
+        >
+          {ENABLED_HERO_CARDS.map((card, index) => {
+            const pos =
+              isCrownActive && crownLayout.solution
+                ? crownLayout.solution.cardPositions[index]
+                : undefined;
+            const showCrownCardInteractive =
+              !isLegacyConnectors && (isCrownActive || !crownLayout.resolved);
+
+            return (
+              <li
+                key={card.id}
+                ref={(el) => {
+                  cardRefs.current[index] = el;
+                }}
+                style={
+                  pos
+                    ? {
+                        left: `${pos.left.toFixed(1)}px`,
+                        top: `${pos.top.toFixed(1)}px`,
+                      }
+                    : undefined
+                }
+                className={
+                  isCrownActive
+                    ? "pointer-events-auto absolute w-[min(212px,42%)] xl:w-[min(232px,45%)]"
+                    : crownLayout.resolved
+                      ? "pointer-events-auto"
+                      : `pointer-events-auto min-[1200px]:absolute min-[1200px]:w-[min(212px,42%)] xl:min-[1200px]:w-[min(232px,45%)] ${getCssFallbackCrownPosition(
+                          card
+                        )}`
+                }
+              >
+                <div
+                  ref={(el) => {
+                    cardBoxRefs.current[index] = el;
+                  }}
+                  tabIndex={
+                    !isLegacyConnectors && isCrownActive ? 0 : undefined
+                  }
+                  className={`relative flex items-center gap-3 rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px] ${
+                    showCrownCardInteractive
+                      ? "transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 hover:border-[#D4FF3F]/50 hover:shadow-[0_12px_28px_rgba(0,0,0,0.45)]"
+                      : ""
+                  }`}
+                >
+                  <span
+                    ref={(el) => {
+                      iconTileRefs.current[index] = el;
+                    }}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F3EFE6]/16 bg-[#0B0B0C]/80 text-[#D4FF3F]"
+                  >
+                    <CardIcon
+                      name={card.iconName}
+                      inheritColor={showCrownCardInteractive}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="type-glass-title whitespace-nowrap text-[#F3EFE6]">
+                      {card.label}
+                    </p>
+                    <p className="type-meta-glass text-[#C9C5BA]">
+                      {card.sublabel}
+                    </p>
+                  </div>
+
+                  {!isLegacyConnectors && (
+                    <span
+                      ref={(el) => {
+                        portRefs.current[index] = el;
+                      }}
+                      aria-hidden="true"
+                      style={{ opacity: 0, transformOrigin: "center" }}
+                      className={`pointer-events-none absolute box-content h-[6px] w-[6px] rounded-full border border-[#0B0B0C] bg-[#D4FF3F] ${getPortPositionClass(
+                        card.portSide
+                      )}`}
+                    />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* "Drag to rotate" hint pill (13px mono, fades after first interaction) */}
+      {showLive3D && (!IS_CROWN_CONFIGURED || isCrownActive) && (
+        <div
+          style={
+            IS_CROWN_CONFIGURED && isCrownActive && crownLayout.solution
+              ? {
+                  left: `${crownLayout.solution.dragHintLeft.toFixed(1)}px`,
+                  top: `${(
+                    crownLayout.solution.dragHintTop +
+                    crownLayout.solution.stageTopOffset
+                  ).toFixed(1)}px`,
+                }
+              : undefined
+          }
+          className={
+            IS_CROWN_CONFIGURED
+              ? "pointer-events-none absolute z-30"
+              : "mt-[var(--space-8)] hidden justify-center md:flex"
+          }
+        >
           <div
+            ref={dragPillRef}
             aria-hidden={hasInteracted}
-            className={`type-label pointer-events-none rounded-full border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-8)] text-[#F3EFE6] backdrop-blur-[12px] transition-opacity duration-300 ${
+            className={`type-label pointer-events-none whitespace-nowrap rounded-full border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-8)] text-[#F3EFE6] backdrop-blur-[12px] transition-opacity duration-300 ${
               hasInteracted ? "opacity-0" : "opacity-100"
             }`}
           >
@@ -1288,25 +1769,30 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
         </div>
       )}
 
-      {/* Mobile 2x2 Grid cleanly below the Orbit scene */}
-      <div className="mt-[var(--space-24)] grid grid-cols-2 gap-[var(--space-12)] md:hidden">
-        {ACADEMY_CONFIG.hero.floatingCards.map((card) => (
-          <div
-            key={card.id}
-            className="flex items-start gap-[var(--space-8)] rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-12)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px]"
-          >
-            <CardIcon name={card.iconName} />
-            <div className="min-w-0">
-              <p className="type-ui-strong text-[#F3EFE6]">
-                {card.label}
-              </p>
-              <p className="type-meta-glass mt-1 text-[#C9C5BA]">
-                {card.sublabel}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Legacy/4-card mobile 2x2 Grid cleanly below the Orbit scene */}
+      {!IS_CROWN_CONFIGURED && (
+        <ul
+          aria-label="Topics you will learn"
+          className="m-0 mt-[var(--space-24)] grid list-none grid-cols-2 gap-[var(--space-12)] p-0 md:hidden"
+        >
+          {ENABLED_HERO_CARDS.map((card) => (
+            <li
+              key={card.id}
+              className="flex items-start gap-[var(--space-8)] rounded-[var(--radius-panel)] border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-12)] py-[var(--space-12)] text-[#F3EFE6] backdrop-blur-[12px]"
+            >
+              <CardIcon name={card.iconName} />
+              <div className="min-w-0">
+                <p className="type-ui-strong text-[#F3EFE6]">
+                  {card.label}
+                </p>
+                <p className="type-meta-glass mt-1 text-[#C9C5BA]">
+                  {card.sublabel}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

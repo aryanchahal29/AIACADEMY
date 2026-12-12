@@ -7,7 +7,12 @@ import { MagneticButton } from "@/components/ui/MagneticButton";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { Orbit } from "@/components/three/Orbit";
-import { OrbitViewSlot } from "@/components/three/SharedWebGLRoot";
+import { FinalDoorway } from "@/components/three/FinalDoorway";
+import { DomeRimOverlay, FinalDome } from "@/components/three/FinalDome";
+import {
+  OrbitViewSlot,
+  useSharedWebGL,
+} from "@/components/three/SharedWebGLRoot";
 import { trackEvent } from "@/lib/analytics";
 
 interface FinalCtaSectionProps {
@@ -17,10 +22,34 @@ interface FinalCtaSectionProps {
 export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
   const { scrollTo } = useSmoothScroll();
   const sectionRef = useRef<HTMLElement | null>(null);
+  const slotContainerRef = useRef<HTMLDivElement | null>(null);
+  const contentContainerRef = useRef<HTMLDivElement | null>(null);
   const [hasEntered, setHasEntered] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const isOpen = ACADEMY_CONFIG.cohort.isOpen;
   const verb = isOpen ? "Enroll" : ACADEMY_CONFIG.nav.waitlistLabel;
+  const finalModel = ACADEMY_CONFIG.finalModel;
+  const isDome = finalModel === "dome";
+  const isDoorway = finalModel === "doorway";
+
+  const { canRender3D, canvasReady, assets } = useSharedWebGL();
+  const showLiveView = Boolean(
+    canRender3D &&
+      canvasReady &&
+      assets.envMap &&
+      assets.marbleColorMap &&
+      assets.marbleBumpMap &&
+      assets.shadowTex
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -53,51 +82,167 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
       id="final-cta"
       ref={sectionRef}
       data-theme="dark"
-      className="academy-sheet-dark theme-dark youvo-section-last pt-[clamp(72px,8vw,112px)] text-[#F3EFE6]"
+      style={
+        isDome
+          ? { paddingBottom: "calc(var(--dome-h) + var(--dome-gap))" }
+          : undefined
+      }
+      className={`academy-sheet-dark theme-dark youvo-section-last pt-[clamp(72px,8vw,112px)] text-[#F3EFE6] ${
+        isDome
+          ? "[--dome-gap:40px] [--dome-h:120px] md:[--dome-gap:56px] md:[--dome-h:clamp(150px,15vw,240px)]"
+          : ""
+      }`}
     >
       {/* Solid Ink sheet surface & curved hairline at z-[4] (> #ivory-sheet z-[2], < Canvas z-[25]) */}
       <div aria-hidden="true" className="academy-sheet-dark-backdrop" />
 
-      {/* Reuse "The Orbit" at dissolve = 1 via the shared WebGL View, assembling on enter (~1.2s) */}
+      {/* Final CTA 3D scene: Rising Dome (default), Doorway frame, or Neural Core sphere */}
       <div
+        ref={slotContainerRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[5] flex items-center justify-center overflow-hidden"
+        style={
+          isDome
+            ? {
+                height: "calc(var(--dome-h) + var(--dome-gap))",
+                overflow: "clip",
+              }
+            : undefined
+        }
+        className={
+          isDome
+            ? "pointer-events-none absolute inset-x-0 bottom-0 z-[5] flex items-end justify-center"
+            : isDoorway
+            ? "pointer-events-none absolute inset-0 z-[5] flex items-center justify-center overflow-hidden"
+            : "pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[5] flex items-center justify-center overflow-hidden"
+        }
       >
         <OrbitViewSlot
           id="final-cta-orbit"
           className="h-full w-full"
-          baseCameraZ={5.8}
-          ariaLabel="The Neural Core node network sphere assembling in the background."
-          fallbackSrc="/images/orbit-lattice-fallback.png"
-          fallbackWidth={840}
-          fallbackHeight={840}
-          fallbackSizes="(max-width: 639px) 100vw, 440px"
-          fallbackClassName="h-auto w-full max-w-[440px] object-contain opacity-65"
+          cameraType={isDome ? "orthographic" : "perspective"}
+          baseCameraZ={isDome ? 4000 : isDoorway ? 10.5 : 5.8}
+          ariaLabel={
+            isDome
+              ? "Polished ivory marble dome rising cleanly from the bottom horizon with a thin Volt rim curve."
+              : isDoorway
+              ? "Ivory marble doorway frame and ambient ivory particles surrounding the enrollment section."
+              : "The Neural Core node network sphere assembling in the background."
+          }
+          fallbackSrc={
+            isDome
+              ? isMobileViewport
+                ? "/images/final-dome-fallback-mobile.png"
+                : "/images/final-dome-fallback.png"
+              : isDoorway
+              ? isMobileViewport
+                ? "/images/final-doorway-fallback-mobile.png"
+                : "/images/final-doorway-fallback.png"
+              : "/images/orbit-lattice-fallback.png"
+          }
+          fallbackWidth={
+            isDome
+              ? isMobileViewport
+                ? 1100
+                : 2880
+              : isDoorway
+              ? isMobileViewport
+                ? 780
+                : 1440
+              : 840
+          }
+          fallbackHeight={
+            isDome
+              ? isMobileViewport
+                ? 320
+                : 544
+              : isDoorway
+              ? isMobileViewport
+                ? 1200
+                : 640
+              : 840
+          }
+          fallbackSizes={
+            isDome
+              ? isMobileViewport
+                ? "100vw"
+                : "1440px"
+              : isDoorway
+              ? isMobileViewport
+                ? "100vw"
+                : "1440px"
+              : "(max-width: 639px) 100vw, 440px"
+          }
+          fallbackClassName={
+            isDome
+              ? "h-full w-auto max-w-none object-bottom"
+              : isDoorway
+              ? "h-full w-full object-fill"
+              : "h-auto w-full max-w-[440px] object-contain opacity-65"
+          }
         >
-          {({ isOnScreen }) => (
-            <Orbit
-              dissolve={1}
-              theme="dark"
-              showSatellites={false}
-              showBackgroundParticles={false}
-              assembleOnEnter
-              entered={hasEntered}
-              autoRotateSpeed={0.05}
-              baseCameraZ={5.8}
-              aspectThreshold={1.2}
-              active={isOnScreen}
-            />
-          )}
+          {({ isOnScreen }) =>
+            isDome ? (
+              <FinalDome
+                active={isOnScreen}
+                entered={hasEntered}
+                zoneContainerRef={slotContainerRef}
+              />
+            ) : isDoorway ? (
+              <FinalDoorway
+                active={isOnScreen}
+                entered={hasEntered}
+                baseCameraZ={10.5}
+                sectionRef={sectionRef}
+                contentContainerRef={contentContainerRef}
+                slotContainerRef={slotContainerRef}
+              />
+            ) : (
+              <Orbit
+                dissolve={1}
+                theme="dark"
+                showSatellites={false}
+                showBackgroundParticles={false}
+                assembleOnEnter
+                entered={hasEntered}
+                autoRotateSpeed={0.05}
+                baseCameraZ={5.8}
+                aspectThreshold={1.2}
+                active={isOnScreen}
+              />
+            )
+          }
         </OrbitViewSlot>
       </div>
 
-      {/* Radial dimming mask (z-[26] > Canvas z-[25]) so headline, pill, and paragraph stay readable */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[26] bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.86)_18%,rgba(11,11,12,0.56)_52%,rgba(11,11,12,0.22)_86%)]"
-      />
+      {/* SVG Volt rim line rendered over WebGL canvas ONLY when live WebGL Rising Dome is active (fallback PNG already includes the rim line) */}
+      {isDome && showLiveView && (
+        <div
+          aria-hidden="true"
+          style={{
+            height: "calc(var(--dome-h) + var(--dome-gap))",
+            overflow: "clip",
+          }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[26]"
+        >
+          <DomeRimOverlay
+            entered={hasEntered}
+            zoneContainerRef={slotContainerRef}
+          />
+        </div>
+      )}
 
-      <div className="youvo-container relative z-30 text-center">
+      {/* Radial dimming mask (only needed for Neural Core behind text; Dome & Doorway never sit behind text) */}
+      {finalModel === "neuralCore" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[26] bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.86)_18%,rgba(11,11,12,0.56)_52%,rgba(11,11,12,0.22)_86%)]"
+        />
+      )}
+
+      <div
+        ref={contentContainerRef}
+        className="youvo-container relative z-30 text-center"
+      >
         <div className="mb-[var(--space-32)] flex justify-center sm:mb-[var(--space-48)]">
           <span className="type-label inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
             {ACADEMY_CONFIG.finalCta.eyebrow}

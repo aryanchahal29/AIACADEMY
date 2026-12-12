@@ -260,6 +260,7 @@ interface OrbitViewSlotProps {
   id: string;
   className?: string;
   baseCameraZ?: number;
+  cameraType?: "perspective" | "orthographic";
   ariaLabel: string;
   fallbackSrc: string;
   fallbackWidth?: number;
@@ -267,6 +268,7 @@ interface OrbitViewSlotProps {
   fallbackClassName?: string;
   fallbackSizes?: string;
   priorityFallback?: boolean;
+  forceFallback?: boolean;
   children: (ctx: { isOnScreen: boolean }) => React.ReactNode;
 }
 
@@ -278,6 +280,7 @@ export function OrbitViewSlot({
   id,
   className = "relative h-full w-full",
   baseCameraZ = 6.2,
+  cameraType = "perspective",
   ariaLabel,
   fallbackSrc,
   fallbackWidth = 840,
@@ -285,6 +288,7 @@ export function OrbitViewSlot({
   fallbackClassName = "h-auto max-h-full w-full object-contain",
   fallbackSizes = "(max-width: 767px) 320px, 440px",
   priorityFallback = false,
+  forceFallback = false,
   children,
 }: OrbitViewSlotProps) {
   const { canRender3D, canvasReady, assets, setViewActive, invalidateNow } =
@@ -298,7 +302,7 @@ export function OrbitViewSlot({
       assets.marbleBumpMap &&
       assets.shadowTex
   );
-  const showLiveView = canRender3D && canvasReady && assetsReady;
+  const showLiveView = !forceFallback && canRender3D && canvasReady && assetsReady;
 
   useEffect(() => {
     if (!showLiveView) {
@@ -343,7 +347,11 @@ export function OrbitViewSlot({
       <span className="sr-only">{ariaLabel}</span>
 
       {showLiveView ? (
-        <SharedOrbitView isOnScreen={viewVisible} baseCameraZ={baseCameraZ}>
+        <SharedOrbitView
+          isOnScreen={viewVisible}
+          baseCameraZ={baseCameraZ}
+          cameraType={cameraType}
+        >
           {children({ isOnScreen: viewVisible })}
         </SharedOrbitView>
       ) : (

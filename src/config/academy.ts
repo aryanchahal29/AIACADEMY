@@ -14,6 +14,13 @@ export const IS_DRAFT_MODE = process.env.NEXT_PUBLIC_DRAFT_MODE === "true";
 
 export type CourseId = "essentials" | "mastery";
 export type HeroModelVariant = "neuralCore" | "legacy";
+export type PathModelVariant = "stairs" | "neuralCore";
+export type FinalModelVariant = "dome" | "doorway" | "neuralCore";
+export type PathStepStyle = "marble" | "lattice";
+export interface PathStepConfig {
+  label: string;
+  style: PathStepStyle;
+}
 export type ConnectorStyle = "docks" | "legacy";
 export type MarqueeStyleVariant = "ivoryRail" | "graphite";
 export type ApproachStyleVariant = "pathRows" | "legacy";
@@ -42,8 +49,14 @@ export interface HeroFloatingCard {
   id: string;
   label: string;
   sublabel: string;
-  iconName: "terminal" | "layers" | "workflow" | "bot";
-  /** Screen-space dock angle from model center (135=up-left, 45=up-right, 225=down-left, 315=down-right) */
+  iconName:
+    | "terminal"
+    | "layers"
+    | "workflow"
+    | "bot"
+    | "clapperboard"
+    | "message-square-text";
+  /** Screen-space dock angle from model center (135=up-left, 90=top, 45=up-right, 225=down-left, 270=bottom, 315=down-right) */
   dockAngle: number;
   /** Which card edge faces the model and anchors the 6px Volt port */
   portSide: "top" | "bottom" | "left" | "right";
@@ -54,6 +67,8 @@ export interface HeroFloatingCard {
   floatDelay: number;
   /** Slow idle float period in seconds (6-9s) */
   floatPeriod: number;
+  /** Whether this card is active in the hero Docks system */
+  enabled: boolean;
 }
 
 export interface FactCounterItem {
@@ -181,6 +196,20 @@ export const ACADEMY_CONFIG = {
   /** Toggle hero 3D centerpiece between "neuralCore" and archived "legacy" model */
   heroModel: "neuralCore" as HeroModelVariant,
 
+  /** Toggle "The path" card 3D model between "stairs" and "neuralCore" */
+  pathModel: "stairs" as PathModelVariant,
+
+  /** Toggle Final CTA 3D model between "dome", "doorway", and "neuralCore" */
+  finalModel: "dome" as FinalModelVariant,
+
+  /** Step definitions for "The path" card staircase & stepper (order matches stepper) */
+  pathSteps: [
+    { label: "Mental models", style: "marble" },
+    { label: "No-code workflows", style: "marble" },
+    { label: "APIs and RAG", style: "lattice" },
+    { label: "Shipped apps", style: "lattice" },
+  ] satisfies PathStepConfig[],
+
   /** Toggle hero card connectors between "docks" and archived "legacy" ring+satellites+lines */
   connectorStyle: "docks" as ConnectorStyle,
 
@@ -271,6 +300,7 @@ export const ACADEMY_CONFIG = {
         depth: 5,
         floatDelay: 0,
         floatPeriod: 6.6,
+        enabled: true,
       },
       {
         id: "build-ai-apps",
@@ -283,6 +313,7 @@ export const ACADEMY_CONFIG = {
         depth: 12,
         floatDelay: 1.4,
         floatPeriod: 7.4,
+        enabled: true,
       },
       {
         id: "automation",
@@ -295,6 +326,7 @@ export const ACADEMY_CONFIG = {
         depth: 8,
         floatDelay: 2.6,
         floatPeriod: 8.6,
+        enabled: true,
       },
       {
         id: "ai-agents",
@@ -307,6 +339,33 @@ export const ACADEMY_CONFIG = {
         depth: 10,
         floatDelay: 0.9,
         floatPeriod: 7.9,
+        enabled: true,
+      },
+      {
+        id: "ai-content-creation",
+        label: "AI content creation",
+        sublabel: "Images, videos and more",
+        iconName: "clapperboard",
+        dockAngle: 90,
+        portSide: "bottom",
+        positionClass: "top-0 left-1/2 -translate-x-1/2",
+        depth: 7,
+        floatDelay: 0.7,
+        floatPeriod: 7.1,
+        enabled: true,
+      },
+      {
+        id: "ai-chatbots",
+        label: "AI chatbots",
+        sublabel: "Answers from your docs",
+        iconName: "message-square-text",
+        dockAngle: 270,
+        portSide: "top",
+        positionClass: "bottom-0 left-1/2 -translate-x-1/2",
+        depth: 6,
+        floatDelay: 1.8,
+        floatPeriod: 8.1,
+        enabled: true,
       },
     ] satisfies HeroFloatingCard[],
   },

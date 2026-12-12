@@ -27,6 +27,7 @@ import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { Orbit } from "@/components/three/Orbit";
+import { PathStairs } from "@/components/three/PathStairs";
 import { OrbitViewSlot } from "@/components/three/SharedWebGLRoot";
 import { trackEvent } from "@/lib/analytics";
 
@@ -1004,12 +1005,7 @@ function CourseSelectorWidget({
   );
 }
 
-const PATH_STEPS = [
-  "Mental models",
-  "No-code workflows",
-  "APIs and RAG",
-  "Shipped apps",
-] as const;
+const PATH_STEPS = ACADEMY_CONFIG.pathSteps.map((s) => s.label);
 
 type PathStage = -1 | 0 | 1 | 2 | 3 | 4;
 
@@ -1035,8 +1031,41 @@ export function CoursesSection({
 
   // Default stage = 4 (all reached) so reduced-motion & no-JS always show every node reached
   const [pathStage, setPathStage] = useState<PathStage>(4);
+  const [previewStep, setPreviewStep] = useState<number | null>(null);
+  const previewTimerRef = useRef<number | null>(null);
   const [internalRecommended, setInternalRecommended] =
     useState<CourseId | null>(null);
+
+  const isStairsPathModel = ACADEMY_CONFIG.pathModel === "stairs";
+
+  const handleStepPreviewEnter = useCallback((idx: number) => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    setPreviewStep(idx);
+  }, []);
+
+  const handleStepPreviewLeave = useCallback(() => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+    }
+    previewTimerRef.current = window.setTimeout(() => {
+      setPreviewStep(null);
+      previewTimerRef.current = null;
+    }, 600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+      }
+    };
+  }, []);
+
+  const maxReachedStep = pathStage === 4 ? 3 : pathStage;
+  const currentMarkerStep = pathStage <= 0 ? 0 : Math.min(3, pathStage);
 
   const recommendedCourseId =
     externalRecommended !== undefined
@@ -1141,33 +1170,65 @@ export function CoursesSection({
                 </p>
               </div>
 
-              {/* ~220px Theme-Aware Path Orbit on card's right side */}
-              <div className="mx-auto h-[200px] w-[200px] shrink-0 sm:h-[220px] sm:w-[220px] md:mx-0">
+              {/* ~220px Theme-Aware Path Orbit / Stairs on card's right side */}
+              <div
+                className={
+                  isStairsPathModel
+                    ? "mx-auto h-[160px] w-[160px] shrink-0 md:mx-0 md:h-[220px] md:w-[220px]"
+                    : "mx-auto h-[200px] w-[200px] shrink-0 sm:h-[220px] sm:w-[220px] md:mx-0"
+                }
+              >
                 <OrbitViewSlot
                   id="path-orbit"
                   className="pointer-events-none h-full w-full"
                   baseCameraZ={6.1}
-                  ariaLabel="Path progression Orbit transitioning from the marble Neural Core at AI Essentials to a luminous node network at AI Mastery."
-                  fallbackSrc="/images/orbit-fallback.png"
+                  ariaLabel={
+                    isStairsPathModel
+                      ? "Staircase progression model from AI Essentials marble steps to AI Mastery wireframe steps."
+                      : "Path progression Orbit transitioning from the marble Neural Core at AI Essentials to a luminous node network at AI Mastery."
+                  }
+                  fallbackSrc={
+                    isStairsPathModel
+                      ? "/images/path-stairs-fallback.png"
+                      : "/images/orbit-fallback.png"
+                  }
                   fallbackWidth={440}
                   fallbackHeight={440}
-                  fallbackSizes="220px"
-                  fallbackClassName="h-full w-full object-contain drop-shadow-[0_12px_20px_rgba(11,11,12,0.16)]"
+                  fallbackSizes={
+                    isStairsPathModel
+                      ? "(max-width: 767px) 160px, 220px"
+                      : "220px"
+                  }
+                  fallbackClassName={
+                    isStairsPathModel
+                      ? "h-[160px] w-[160px] object-contain md:h-full md:w-full"
+                      : "h-full w-full object-contain drop-shadow-[0_12px_20px_rgba(11,11,12,0.16)]"
+                  }
                 >
-                  {({ isOnScreen }) => (
-                    <Orbit
-                      dissolveRef={pathDissolveRef}
-                      theme="light"
-                      showSatellites={false}
-                      showBackgroundParticles={false}
-                      seamParticleCount={0}
-                      autoRotateSpeed={0.05}
-                      maxTiltDeg={0}
-                      baseCameraZ={6.1}
-                      aspectThreshold={1.0}
-                      active={isOnScreen}
-                    />
-                  )}
+                  {({ isOnScreen }) =>
+                    isStairsPathModel ? (
+                      <PathStairs
+                        active={isOnScreen}
+                        currentStep={currentMarkerStep}
+                        maxReachedStep={maxReachedStep}
+                        previewStep={previewStep}
+                        cardElementRef={pathCardRef}
+                      />
+                    ) : (
+                      <Orbit
+                        dissolveRef={pathDissolveRef}
+                        theme="light"
+                        showSatellites={false}
+                        showBackgroundParticles={false}
+                        seamParticleCount={0}
+                        autoRotateSpeed={0.05}
+                        maxTiltDeg={0}
+                        baseCameraZ={6.1}
+                        aspectThreshold={1.0}
+                        active={isOnScreen}
+                      />
+                    )
+                  }
                 </OrbitViewSlot>
               </div>
             </div>
@@ -1218,7 +1279,28 @@ export function CoursesSection({
                           className={`h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
                         />
                         <span
-                          className={`mt-[var(--space-12)] transition-colors duration-200 ${labelClass}`}
+                          tabIndex={isStairsPathModel ? 0 : undefined}
+                          onMouseEnter={
+                            isStairsPathModel
+                              ? () => handleStepPreviewEnter(idx)
+                              : undefined
+                          }
+                          onMouseLeave={
+                            isStairsPathModel
+                              ? handleStepPreviewLeave
+                              : undefined
+                          }
+                          onFocus={
+                            isStairsPathModel
+                              ? () => handleStepPreviewEnter(idx)
+                              : undefined
+                          }
+                          onBlur={
+                            isStairsPathModel
+                              ? handleStepPreviewLeave
+                              : undefined
+                          }
+                          className={`mt-[var(--space-12)] rounded-sm outline-none transition-colors duration-200 focus-visible:underline ${labelClass}`}
                         >
                           {label}
                         </span>
@@ -1275,7 +1357,28 @@ export function CoursesSection({
                           className={`absolute -left-[28px] top-[5px] z-10 h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
                         />
                         <span
-                          className={`transition-colors duration-200 ${labelClass}`}
+                          tabIndex={isStairsPathModel ? 0 : undefined}
+                          onMouseEnter={
+                            isStairsPathModel
+                              ? () => handleStepPreviewEnter(idx)
+                              : undefined
+                          }
+                          onMouseLeave={
+                            isStairsPathModel
+                              ? handleStepPreviewLeave
+                              : undefined
+                          }
+                          onFocus={
+                            isStairsPathModel
+                              ? () => handleStepPreviewEnter(idx)
+                              : undefined
+                          }
+                          onBlur={
+                            isStairsPathModel
+                              ? handleStepPreviewLeave
+                              : undefined
+                          }
+                          className={`rounded-sm outline-none transition-colors duration-200 focus-visible:underline ${labelClass}`}
                         >
                           {label}
                         </span>
