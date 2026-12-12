@@ -11,15 +11,39 @@ interface EnrollBody {
   goalNote?: string;
 }
 
+const VALID_GATEWAYS = ["razorpay", "stripe"] as const;
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as EnrollBody;
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
+
     const fullName = body.fullName?.trim() ?? "";
     const email = body.email?.trim() ?? "";
     const phone = body.phone?.trim() ?? "";
     const courseId = body.courseId;
-    const gateway = body.gateway ?? "razorpay";
-    const mode = body.mode ?? (ACADEMY_CONFIG.cohort.isOpen ? "enroll" : "waitlist");
+    const gatewayInput =
+      body.gateway === undefined
+        ? ACADEMY_CONFIG.payment.defaultGateway
+        : body.gateway;
+
+    if (
+      typeof gatewayInput !== "string" ||
+      !VALID_GATEWAYS.includes(gatewayInput as (typeof VALID_GATEWAYS)[number])
+    ) {
+      return NextResponse.json(
+        { error: "Please select a valid payment gateway." },
+        { status: 400 }
+      );
+    }
+
+    const gateway = gatewayInput as (typeof VALID_GATEWAYS)[number];
+    const mode = ACADEMY_CONFIG.cohort.isOpen ? "enroll" : "waitlist";
 
     if (fullName.length < 2) {
       return NextResponse.json(

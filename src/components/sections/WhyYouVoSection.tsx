@@ -3,21 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ACADEMY_CONFIG, type FactCounterItem } from "@/config/academy";
+import {
+  ACADEMY_CONFIG,
+  IS_DRAFT_MODE,
+  type FactCounterItem,
+} from "@/config/academy";
 
 gsap.registerPlugin(ScrollTrigger);
 
 function FactCounterRow({ fact }: { fact: FactCounterItem }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const parsedInt = Number.parseInt(fact.valueDisplay, 10);
-  const isPureNumber =
-    !Number.isNaN(parsedInt) && String(parsedInt) === fact.valueDisplay.trim();
+  const raw = fact.valueDisplay.trim();
+  const isEmpty = raw.length === 0;
+  const isPlaceholder = /\[[^\]]+\]/.test(raw);
+  const shouldHide = isEmpty || (!IS_DRAFT_MODE && isPlaceholder);
 
-  const [display, setDisplay] = useState(fact.valueDisplay);
+  const match = raw.match(/^(\d[\d,]*)(.*)$/);
+  const numPart = match ? match[1] : "";
+  const targetNum = match
+    ? Number.parseInt(numPart.replace(/,/g, ""), 10)
+    : null;
+  const hasCommas = numPart.includes(",");
+  const suffix = match ? match[2] : "";
+
+  const [display, setDisplay] = useState(raw);
 
   useEffect(() => {
+    if (shouldHide || targetNum === null) return;
     const el = rowRef.current;
-    if (!el || !isPureNumber) return;
+    if (!el) return;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -26,28 +40,37 @@ function FactCounterRow({ fact }: { fact: FactCounterItem }) {
 
     const st = ScrollTrigger.create({
       trigger: el,
-      start: "top 85%",
+      start: "top 88%",
       once: true,
       onEnter: () => {
         const obj = { v: 0 };
         gsap.to(obj, {
-          v: parsedInt,
-          duration: 0.9,
-          ease: "power2.out",
-          onUpdate: () => setDisplay(String(Math.round(obj.v))),
+          v: targetNum,
+          duration: 0.8,
+          ease: "power3.out",
+          onUpdate: () => {
+            const val = Math.round(obj.v);
+            const formatted = hasCommas
+              ? val.toLocaleString("en-US")
+              : String(val);
+            setDisplay(`${formatted}${suffix}`);
+          },
+          onComplete: () => setDisplay(raw),
         });
       },
     });
 
     return () => st.kill();
-  }, [isPureNumber, parsedInt]);
+  }, [hasCommas, raw, shouldHide, suffix, targetNum]);
+
+  if (shouldHide) return null;
 
   return (
     <div
       ref={rowRef}
       className="border-t border-[var(--surface-border)] pt-[var(--space-24)] pb-[var(--space-8)]"
     >
-      <span className="font-serif text-[40px] leading-none tracking-[-0.015em] text-[#0B0B0C] sm:text-[48px]">
+      <span className="font-serif text-[40px] leading-none tracking-[-0.015em] text-[#0B0B0C] tabular-nums sm:text-[48px]">
         {display}
       </span>
       <p className="mt-[var(--space-8)] text-[15px] font-medium text-[#2A2823]">
@@ -94,7 +117,8 @@ export function WhyYouVoSection() {
   return (
     <section
       id="why-youvo"
-      className="theme-light youvo-section relative"
+      data-theme="light"
+      className="theme-light youvo-section relative bg-[var(--surface-bg)] pt-[clamp(72px,8vw,112px)]"
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
@@ -123,7 +147,7 @@ export function WhyYouVoSection() {
           </div>
 
           <div className="flex flex-col gap-[var(--space-32)] lg:col-span-7">
-            <div className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
+            <div className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
               <h3 className="youvo-h3-sans text-[#2A2823]">
                 {ACADEMY_CONFIG.approach.cardTitle}
               </h3>

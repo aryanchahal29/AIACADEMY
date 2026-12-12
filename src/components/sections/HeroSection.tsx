@@ -9,9 +9,13 @@ import { trackEvent } from "@/lib/analytics";
 
 interface HeroSectionProps {
   onOpenIntro: () => void;
+  introReady?: boolean;
 }
 
-export function HeroSection({ onOpenIntro }: HeroSectionProps) {
+export function HeroSection({
+  onOpenIntro,
+  introReady = true,
+}: HeroSectionProps) {
   const { scrollTo } = useSmoothScroll();
   const hasUnfilledBracket = (val: string) => /\[[^\]]+\]/.test(val);
   const showCohortPill =
@@ -22,12 +26,13 @@ export function HeroSection({ onOpenIntro }: HeroSectionProps) {
   return (
     <section
       id="hero-section"
-      className="theme-dark relative flex min-h-[100svh] items-center overflow-hidden pt-[calc(var(--nav-h)+32px)] pb-[var(--space-32)] text-[#F3EFE6] lg:pt-[calc(var(--nav-h)+56px)]"
+      data-theme="dark"
+      className="theme-dark relative flex min-h-[100svh] items-center overflow-hidden bg-[#0B0B0C] pt-[calc(var(--nav-h)+32px)] pb-[var(--space-32)] text-[#F3EFE6] lg:pt-[calc(var(--nav-h)+56px)]"
     >
-      <div className="youvo-container relative z-10">
+      <div className="youvo-container relative">
         <div className="grid grid-cols-1 items-center gap-[var(--space-16)] lg:grid-cols-12 lg:gap-[var(--space-24)]">
-          {/* Left Editorial Column */}
-          <div className="min-w-0 lg:col-span-5">
+          {/* Left Editorial Column (z-30 sits cleanly above shared WebGL Canvas z-[25]) */}
+          <div className="relative z-30 min-w-0 lg:col-span-5">
             {showCohortPill && (
               <div className="mb-[var(--space-24)] flex items-center">
                 <span className="youvo-mono inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/20 bg-[#141417]/90 px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
@@ -95,7 +100,7 @@ export function HeroSection({ onOpenIntro }: HeroSectionProps) {
 
           {/* Right Hero 3D Stage */}
           <div className="min-w-0 lg:col-span-7">
-            <HeroCenterpiece />
+            <HeroCenterpiece introReady={introReady} />
           </div>
         </div>
       </div>

@@ -6,21 +6,36 @@ import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 export function ToolsMarquee() {
   const items = ACADEMY_CONFIG.toolsMarquee.items;
+  const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(false);
+  const inViewRef = useRef(true);
   const { velocityRef } = useSmoothScroll();
 
   useEffect(() => {
+    const section = sectionRef.current;
     const track = trackRef.current;
-    if (!track) return;
+    if (!section || !track) return;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (reduced) return;
 
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          inViewRef.current = entry.isIntersecting;
+        },
+        { rootMargin: "100px" }
+      );
+      io.observe(section);
+    }
+
     let offset = 0;
     let direction = -1;
+    let currentSpeed = 52;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -28,34 +43,43 @@ export function ToolsMarquee() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const halfWidth = track.scrollWidth / 2;
-      if (halfWidth > 0 && !pausedRef.current) {
-        const vel = velocityRef.current;
-        if (Math.abs(vel) > 0.35) {
-          direction = vel > 0 ? -1 : 1;
+      if (!document.hidden && inViewRef.current && !pausedRef.current) {
+        const halfWidth = track.scrollWidth / 2;
+        if (halfWidth > 0) {
+          const vel = velocityRef.current;
+          if (Math.abs(vel) > 0.35) {
+            direction = vel > 0 ? -1 : 1;
+          }
+          // Capped scroll-velocity boost so marquee remains readable
+          const speedBoost = Math.min(135, Math.abs(vel) * 4.5);
+          const targetSignedSpeed = direction * (52 + speedBoost);
+          currentSpeed += (targetSignedSpeed - currentSpeed) * 0.14;
+
+          offset += currentSpeed * dt;
+
+          if (offset <= -halfWidth) offset += halfWidth;
+          if (offset >= 0) offset -= halfWidth;
+
+          track.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
         }
-        const speedBoost = Math.min(260, Math.abs(vel) * 4.5);
-        const speed = 52 + speedBoost;
-
-        offset += direction * speed * dt;
-
-        if (offset <= -halfWidth) offset += halfWidth;
-        if (offset >= 0) offset -= halfWidth;
-
-        track.style.transform = `translate3d(${Math.round(offset)}px, 0, 0)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      io?.disconnect();
+      window.cancelAnimationFrame(rafId);
+    };
   }, [velocityRef]);
 
   return (
     <section
+      ref={sectionRef}
+      data-theme="dark"
       aria-label="Tools and skills taught"
-      className="theme-dark relative overflow-hidden border-y border-[var(--surface-border)] py-[var(--space-32)]"
+      className="theme-dark relative overflow-hidden border-t border-[var(--surface-border)] bg-[#0B0B0C] pt-[var(--space-32)] pb-[calc(var(--sheet-radius)+64px)] lg:pb-[calc(var(--sheet-radius)+96px)]"
     >
       <div className="youvo-container mb-[var(--space-16)]">
         <p className="youvo-mono text-[#B5B1A6] uppercase">
@@ -85,7 +109,9 @@ export function ToolsMarquee() {
           {[...items, ...items].map((tool, index) => (
             <div
               key={`${tool}-${index}`}
-              className={`flex shrink-0 items-center gap-[var(--space-32)] ${index >= items.length ? "motion-reduce:hidden" : ""}`}
+              className={`flex shrink-0 items-center gap-[var(--space-32)] ${
+                index >= items.length ? "motion-reduce:hidden" : ""
+              }`}
               aria-hidden={index >= items.length}
             >
               <span className="font-sans text-[20px] font-medium tracking-[-0.015em] text-[#F3EFE6] sm:text-[24px]">

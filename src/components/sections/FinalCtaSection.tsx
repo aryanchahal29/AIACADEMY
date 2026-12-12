@@ -1,19 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
-import { useCanRender3D } from "@/lib/webglCapability";
+import { Orbit } from "@/components/three/Orbit";
+import { OrbitViewSlot } from "@/components/three/SharedWebGLRoot";
 import { trackEvent } from "@/lib/analytics";
-
-const OrbitCanvas = dynamic(
-  () => import("@/components/three/OrbitScene").then((m) => m.OrbitCanvas),
-  { ssr: false }
-);
 
 interface FinalCtaSectionProps {
   onEnroll: (courseId: CourseId, source?: string) => void;
@@ -21,47 +16,88 @@ interface FinalCtaSectionProps {
 
 export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
   const { scrollTo } = useSmoothScroll();
-  const canRender3D = useCanRender3D();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [hasEntered, setHasEntered] = useState(false);
+
   const isOpen = ACADEMY_CONFIG.cohort.isOpen;
   const verb = isOpen ? "Enroll" : ACADEMY_CONFIG.nav.waitlistLabel;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduced || typeof IntersectionObserver === "undefined") {
+      const raf = window.requestAnimationFrame(() => setHasEntered(true));
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasEntered(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    io.observe(el);
+
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section
       id="final-cta"
-      className="academy-enrollment-surface theme-dark youvo-section-last relative overflow-hidden text-[#F3EFE6]"
+      ref={sectionRef}
+      data-theme="dark"
+      className="academy-sheet-dark theme-dark youvo-section-last pt-[clamp(72px,8vw,112px)] text-[#F3EFE6]"
     >
-      {/* Reuse "The Orbit" at dissolve = 1 (full lattice sphere + orbiting ring) */}
+      {/* Solid Ink sheet surface & curved hairline at z-[4] (> #ivory-sheet z-[2], < Canvas z-[25]) */}
+      <div aria-hidden="true" className="academy-sheet-dark-backdrop" />
+
+      {/* Reuse "The Orbit" at dissolve = 1 via the shared WebGL View, assembling on enter (~1.2s) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[var(--theme-blend-height)] bottom-0 flex items-center justify-center opacity-65"
+        className="pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[5] flex items-center justify-center overflow-hidden"
       >
-        {canRender3D ? (
-          <OrbitCanvas
-            staticDissolve={1}
-            showSatellites={false}
-            showBackgroundParticles={false}
-            baseCameraZ={6.2}
-            className="h-full w-full"
-          />
-        ) : (
-          <Image
-            src="/images/orbit-lattice-fallback.png"
-            alt=""
-            width={840}
-            height={840}
-            sizes="(max-width: 639px) 100vw, 440px"
-            className="h-auto w-full max-w-[440px] object-contain"
-          />
-        )}
+        <OrbitViewSlot
+          id="final-cta-orbit"
+          className="h-full w-full"
+          baseCameraZ={5.8}
+          ariaLabel="The Neural Core node network sphere assembling in the background."
+          fallbackSrc="/images/orbit-lattice-fallback.png"
+          fallbackWidth={840}
+          fallbackHeight={840}
+          fallbackSizes="(max-width: 639px) 100vw, 440px"
+          fallbackClassName="h-auto w-full max-w-[440px] object-contain opacity-65"
+        >
+          {({ isOnScreen }) => (
+            <Orbit
+              dissolve={1}
+              theme="dark"
+              showSatellites={false}
+              showBackgroundParticles={false}
+              assembleOnEnter
+              entered={hasEntered}
+              autoRotateSpeed={0.05}
+              baseCameraZ={5.8}
+              aspectThreshold={1.2}
+              active={isOnScreen}
+            />
+          )}
+        </OrbitViewSlot>
       </div>
 
-      {/* Dimming scrim so headline, 08 — Enrollment pill, and copy remain crisp */}
+      {/* Radial dimming mask (z-[26] > Canvas z-[25]) so headline, pill, and paragraph stay readable */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-[var(--theme-blend-height)] bottom-0 bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.76)_18%,rgba(11,11,12,0.44)_52%,transparent_84%)]"
+        className="pointer-events-none absolute inset-x-0 top-[var(--sheet-radius)] bottom-0 z-[26] bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.86)_18%,rgba(11,11,12,0.56)_52%,rgba(11,11,12,0.22)_86%)]"
       />
 
-      <div className="youvo-container relative z-10 text-center">
+      <div className="youvo-container relative z-30 text-center">
         <div className="mb-[var(--space-32)] flex justify-center sm:mb-[var(--space-48)]">
           <span className="youvo-mono inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
             {ACADEMY_CONFIG.finalCta.eyebrow}

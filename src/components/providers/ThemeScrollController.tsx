@@ -18,6 +18,7 @@ export interface HeroPointerDragState {
   dragRotY: number;
   dragRotX: number;
   isDragging: boolean;
+  isHovering?: boolean;
 }
 
 export interface ScrollTelemetryContextValue {
@@ -27,6 +28,7 @@ export interface ScrollTelemetryContextValue {
   curriculumProgressRef: MutableRefObject<number>;
   methodProgressRef: MutableRefObject<number>;
   finalCtaProgressRef: MutableRefObject<number>;
+  themeProgressRef: MutableRefObject<number>;
   pageProgressRef: MutableRefObject<number>;
   heroPointerRef: MutableRefObject<HeroPointerDragState>;
 }
@@ -44,6 +46,33 @@ export function useScrollTelemetry() {
   return ctx;
 }
 
+function getNavCenterY(navEl: HTMLElement | null): number {
+  if (!navEl) return 48;
+  const rect = navEl.getBoundingClientRect();
+  return rect.height > 0 ? Math.round(rect.top + rect.height / 2) : 48;
+}
+
+function computeDiscreteNavTheme(
+  ivorySheetEl: HTMLElement | null,
+  finalCtaEl: HTMLElement | null,
+  navEl: HTMLElement | null
+): "dark" | "light" {
+  if (!ivorySheetEl || !finalCtaEl) return "dark";
+  const navCenterY = getNavCenterY(navEl);
+  const ivoryTop = ivorySheetEl.getBoundingClientRect().top;
+  const finalTop = finalCtaEl.getBoundingClientRect().top;
+  return ivoryTop <= navCenterY && finalTop > navCenterY ? "light" : "dark";
+}
+
+function applyDiscreteNavTheme(theme: "dark" | "light") {
+  const root = document.documentElement;
+  if (theme === "light") {
+    root.dataset.academyNavTheme = "light";
+  } else {
+    delete root.dataset.academyNavTheme;
+  }
+}
+
 export function ThemeScrollController({
   children,
 }: {
@@ -55,6 +84,7 @@ export function ThemeScrollController({
   const curriculumProgressRef = useRef(0);
   const methodProgressRef = useRef(0);
   const finalCtaProgressRef = useRef(0);
+  const themeProgressRef = useRef(0);
   const pageProgressRef = useRef(0);
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,45 +94,93 @@ export function ThemeScrollController({
     dragRotY: 0,
     dragRotX: 0,
     isDragging: false,
+    isHovering: false,
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    const ctx = gsap.context(() => {
-      const heroEl = document.getElementById("hero-section");
-      const whyEl = document.getElementById("why-youvo");
-      const coursesEl = document.getElementById("courses");
-      const curriculumEl = document.getElementById("curriculum");
-      const methodEl = document.getElementById("method");
-      const finalCtaEl = document.getElementById("final-cta");
-      const navEl = document.getElementById("academy-nav");
+    const heroEl = document.getElementById("hero-section");
+    const ivorySheetEl = document.getElementById("ivory-sheet");
+    const depthCueEl = document.getElementById("ivory-depth-cue");
+    const whyEl = document.getElementById("why-youvo");
+    const coursesEl = document.getElementById("courses");
+    const curriculumEl = document.getElementById("curriculum");
+    const methodEl = document.getElementById("method");
+    const finalCtaEl = document.getElementById("final-cta");
+    const navEl = document.getElementById("academy-nav");
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
-      if (whyEl && finalCtaEl && navEl) {
-        const navMidpoint = () => {
-          const { top, height } = navEl.getBoundingClientRect();
-          return "top " + (top + height / 2) + "px";
-        };
-        const updateNavTheme = (trigger: ScrollTrigger) => {
-          root.dataset.academyNavTheme = trigger.isActive ? "light" : "dark";
-        };
-        const navTrigger = ScrollTrigger.create({
-          trigger: whyEl,
-          start: navMidpoint,
+    const setTheme = (theme: "dark" | "light") => {
+      themeProgressRef.current = theme === "light" ? 1 : 0;
+      applyDiscreteNavTheme(theme);
+    };
+
+    setTheme(computeDiscreteNavTheme(ivorySheetEl, finalCtaEl, navEl));
+
+    let onScrollTriggerRefresh: (() => void) | null = null;
+
+    const ctx = gsap.context(() => {
+      if (ivorySheetEl && finalCtaEl) {
+        const sheetTriggerStart = () => `top ${getNavCenterY(navEl)}px`;
+
+        ScrollTrigger.create({
+          trigger: ivorySheetEl,
+          start: sheetTriggerStart,
           endTrigger: finalCtaEl,
-          end: navMidpoint,
-          onToggle: updateNavTheme,
-          onRefresh: updateNavTheme,
+          end: sheetTriggerStart,
+          onEnter: () => setTheme("light"),
+          onEnterBack: () => setTheme("light"),
+          onLeave: () => setTheme("dark"),
+          onLeaveBack: () => setTheme("dark"),
+          onRefresh: () => {
+            setTheme(computeDiscreteNavTheme(ivorySheetEl, finalCtaEl, navEl));
+          },
         });
-        updateNavTheme(navTrigger);
+
+        onScrollTriggerRefresh = () => {
+          setTheme(computeDiscreteNavTheme(ivorySheetEl, finalCtaEl, navEl));
+        };
+        ScrollTrigger.addEventListener("refresh", onScrollTriggerRefresh);
       }
 
-      // Top Volt scroll progress bar across the full document
+      // Opacity-only Ink depth cue on ivory sheet underneath rising dark sheet (0% -> 12%)
+      if (depthCueEl && finalCtaEl) {
+        if (reducedMotion) {
+          depthCueEl.style.opacity = "0";
+        } else {
+          const updateDepthCue = (progress: number) => {
+            const op = Math.max(0, Math.min(0.12, progress * 0.12));
+            depthCueEl.style.opacity = op.toFixed(4);
+          };
+
+          ScrollTrigger.create({
+            trigger: finalCtaEl,
+            start: "top bottom",
+            end: "top 65%",
+            scrub: true,
+            onUpdate: (self) => updateDepthCue(self.progress),
+            onRefresh: (self) => updateDepthCue(self.progress),
+          });
+        }
+      }
+
+      // Top 3px scroll progress bar across the full document
       ScrollTrigger.create({
         trigger: document.documentElement,
         start: "top top",
         end: "bottom bottom",
         scrub: true,
         onUpdate: (self) => {
+          pageProgressRef.current = self.progress;
+          if (scrollBarRef.current) {
+            scrollBarRef.current.style.transform = `scaleX(${self.progress.toFixed(
+              4
+            )})`;
+          }
+        },
+        onRefresh: (self) => {
           pageProgressRef.current = self.progress;
           if (scrollBarRef.current) {
             scrollBarRef.current.style.transform = `scaleX(${self.progress.toFixed(
@@ -204,6 +282,9 @@ export function ThemeScrollController({
     });
 
     return () => {
+      if (onScrollTriggerRefresh) {
+        ScrollTrigger.removeEventListener("refresh", onScrollTriggerRefresh);
+      }
       ctx.revert();
       delete root.dataset.academyNavTheme;
     };
@@ -218,18 +299,20 @@ export function ThemeScrollController({
         curriculumProgressRef,
         methodProgressRef,
         finalCtaProgressRef,
+        themeProgressRef,
         pageProgressRef,
         heroPointerRef,
       }}
     >
-      {/* Thin Volt scroll-progress line fixed at very top of page */}
+      {/* 3px scroll-progress line fixed at very top of page (Volt on dark, Ink on light) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 right-0 left-0 z-[70] h-[2px] bg-transparent"
+        className="pointer-events-none fixed top-0 right-0 left-0 z-[70] h-[3px] bg-transparent"
       >
         <div
           ref={scrollBarRef}
-          className="h-full w-full origin-left scale-x-0 bg-[#D4FF3F]"
+          style={{ backgroundColor: "var(--scroll-progress-color, #D4FF3F)" }}
+          className="academy-progress-fill h-full w-full origin-left scale-x-0"
         />
       </div>
 

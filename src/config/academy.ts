@@ -13,16 +13,25 @@
 export const IS_DRAFT_MODE = process.env.NEXT_PUBLIC_DRAFT_MODE === "true";
 
 export type CourseId = "essentials" | "mastery";
+export type HeroModelVariant = "neuralCore" | "legacy";
+export type ConnectorStyle = "docks" | "legacy";
 
 export interface HeroFloatingCard {
   id: string;
   label: string;
   sublabel: string;
   iconName: "terminal" | "layers" | "workflow" | "bot";
-  /** Positioned strictly in outer corners >=24px clear of The Orbit sphere and ring */
+  /** Screen-space dock angle from model center (135=up-left, 45=up-right, 225=down-left, 315=down-right) */
+  dockAngle: number;
+  /** Which card edge faces the model and anchors the 6px Volt port */
+  portSide: "top" | "bottom" | "left" | "right";
+  /** Positioned strictly in outer corners >=24px clear of The Orbit sphere */
   positionClass: string;
+  /** Pointer parallax depth in px (max 12px) */
   depth: number;
   floatDelay: number;
+  /** Slow idle float period in seconds (6-9s) */
+  floatPeriod: number;
 }
 
 export interface FactCounterItem {
@@ -43,6 +52,12 @@ export interface CourseConfig {
   duration: string;
   format: string;
   nextStartDate: string;
+  /** Optional ISO-8601 cohort start date/time. Countdown stays hidden when null or empty. */
+  cohortStartIso: string | null;
+  /** Optional total seat count. Seats-left bar stays hidden unless both totalSeats and seatsLeft are set. */
+  totalSeats: number | null;
+  /** Optional remaining seats count. Never faked; bar stays hidden when null. */
+  seatsLeft: number | null;
   inclusionsLine: string;
   refundLine: string;
   paymentOptionsLine: string;
@@ -112,6 +127,12 @@ export const ACADEMY_CONFIG = {
     copyrightYear: "2026",
   },
 
+  /** Toggle hero 3D centerpiece between "neuralCore" and archived "legacy" model */
+  heroModel: "neuralCore" as HeroModelVariant,
+
+  /** Toggle hero card connectors between "docks" and archived "legacy" ring+satellites+lines */
+  connectorStyle: "docks" as ConnectorStyle,
+
   /** Toggle cohortOpen to false to switch all CTAs & enrollment form to "Join waitlist" mode */
   cohort: {
     isOpen: true,
@@ -178,36 +199,48 @@ export const ACADEMY_CONFIG = {
         label: "Prompt engineering",
         sublabel: "Reusable patterns",
         iconName: "terminal",
+        dockAngle: 135,
+        portSide: "bottom",
         positionClass: "top-0 left-0",
-        depth: 10,
+        depth: 5,
         floatDelay: 0,
+        floatPeriod: 6.6,
       },
       {
         id: "build-ai-apps",
         label: "Build AI apps",
         sublabel: "APIs, RAG and apps",
         iconName: "layers",
+        dockAngle: 45,
+        portSide: "bottom",
         positionClass: "top-0 right-0",
         depth: 12,
-        floatDelay: 1.1,
+        floatDelay: 1.4,
+        floatPeriod: 7.4,
       },
       {
         id: "automation",
         label: "Automation",
         sublabel: "No-code workflows",
         iconName: "workflow",
+        dockAngle: 225,
+        portSide: "top",
         positionClass: "bottom-0 left-0",
-        depth: 10,
-        floatDelay: 2.2,
+        depth: 8,
+        floatDelay: 2.6,
+        floatPeriod: 8.6,
       },
       {
         id: "ai-agents",
         label: "AI agents",
         sublabel: "Tools and guardrails",
         iconName: "bot",
+        dockAngle: 315,
+        portSide: "top",
         positionClass: "bottom-0 right-0",
-        depth: 12,
-        floatDelay: 0.7,
+        depth: 10,
+        floatDelay: 0.9,
+        floatPeriod: 7.9,
       },
     ] satisfies HeroFloatingCard[],
   },
@@ -310,6 +343,9 @@ export const ACADEMY_CONFIG = {
         duration: "[N] weeks",
         format: "Live sessions · recordings · feedback",
         nextStartDate: "Starts [DD Mon]",
+        cohortStartIso: null,
+        totalSeats: null,
+        seatsLeft: null,
         inclusionsLine:
           "[N] live sessions · recordings · templates · community · certificate",
         refundLine: "[N]-day refund window",
@@ -340,6 +376,9 @@ export const ACADEMY_CONFIG = {
         duration: "[N] weeks",
         format: "Live build labs · code reviews · recordings",
         nextStartDate: "Starts [DD Mon]",
+        cohortStartIso: null,
+        totalSeats: null,
+        seatsLeft: null,
         inclusionsLine:
           "[N] live sessions · recordings · templates · community · certificate",
         refundLine: "[N]-day refund window",

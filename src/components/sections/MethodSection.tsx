@@ -23,6 +23,18 @@ function StepIcon({ name }: { name: MethodStep["iconName"] }) {
   }
 }
 
+const SHADOW_CENTERED = "0 24px 56px rgba(11, 11, 12, 0.12)";
+
+function interpolateCardShadow(focus: number): string {
+  const f = Math.max(0, Math.min(1, focus));
+  const y = 8 + f * 16;
+  const blur = 20 + f * 36;
+  const alpha = 0.04 + f * 0.08;
+  return `0 ${y.toFixed(1)}px ${blur.toFixed(1)}px rgba(11, 11, 12, ${alpha.toFixed(
+    3
+  )})`;
+}
+
 export function MethodSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -35,85 +47,120 @@ export function MethodSection() {
     const track = trackRef.current;
     if (!section || !track) return;
 
-    const updateArc = (scrollProgress: number) => {
-      // Card 0 sits completely flat at rest (scrollProgress <= 0.02)
+    const updateDepth = (scrollProgress: number) => {
       const vw = window.innerWidth;
       const center = vw / 2;
+      const cardCount = cardRefs.current.length;
+
       cardRefs.current.forEach((card, idx) => {
         if (!card) return;
-        if (scrollProgress <= 0.02 && idx === 0) {
-          card.style.transform =
-            "perspective(1200px) translateZ(0) rotateY(0deg) scale(1)";
+        // At rest (start of track), Card 0 sits completely flat with zero transform for sharp text
+        if (idx === 0 && scrollProgress <= 0.005) {
+          card.style.transform = "";
           card.style.opacity = "1";
+          card.style.boxShadow = SHADOW_CENTERED;
           return;
         }
+
+        // At end of track, final card settles flat & crisp in its focused state
+        if (idx === cardCount - 1 && scrollProgress >= 0.995) {
+          card.style.transform = "";
+          card.style.opacity = "1";
+          card.style.boxShadow = SHADOW_CENTERED;
+          return;
+        }
+
         const rect = card.getBoundingClientRect();
         const cardCenter = rect.left + rect.width / 2;
-        const norm = Math.max(
-          -1,
-          Math.min(1, (cardCenter - center) / (vw * 0.45))
-        );
-        const absN = Math.abs(norm);
-        // Only off-center cards get ±6deg and scale 0.97; centered sits flat
-        const isCentered = absN < 0.25;
-        const rotY = isCentered ? 0 : -norm * 6;
-        const scale = isCentered ? 1 : 1 - absN * 0.03;
-        const opacity = isCentered ? 1 : 1 - absN * 0.16;
+        const norm = Math.min(1, Math.abs(cardCenter - center) / (vw * 0.45));
+        const factor = norm <= 0.25 ? 0 : (norm - 0.25) / 0.75;
 
-        card.style.transform = `perspective(1200px) translateZ(0) rotateY(${rotY.toFixed(
-          2
-        )}deg) scale(${scale.toFixed(3)})`;
+        let scale = 1 - factor * 0.04; // down to 0.96 off-center
+        let opacity = 1 - factor * 0.25; // down to 0.75 off-center
+        let shadowFocus = 1 - factor;
+
+        // Smoothly blend Card 0 at start (0.005 -> 0.08) without an abrupt jump
+        if (idx === 0 && scrollProgress < 0.08) {
+          const u = Math.max(0, Math.min(1, (scrollProgress - 0.005) / 0.075));
+          const blend = u * u * (3 - 2 * u);
+          scale = 1 + (scale - 1) * blend;
+          opacity = 1 + (opacity - 1) * blend;
+          shadowFocus = 1 + (shadowFocus - 1) * blend;
+        }
+
+        // Smoothly blend final card at end (0.92 -> 0.995) into centered resting state
+        if (idx === cardCount - 1 && scrollProgress > 0.92) {
+          const u = Math.max(0, Math.min(1, (0.995 - scrollProgress) / 0.075));
+          const blend = u * u * (3 - 2 * u);
+          scale = 1 + (scale - 1) * blend;
+          opacity = 1 + (opacity - 1) * blend;
+          shadowFocus = 1 + (shadowFocus - 1) * blend;
+        }
+
+        card.style.transform =
+          shadowFocus >= 0.999 && Math.abs(scale - 1) < 0.0002
+            ? ""
+            : `scale(${scale.toFixed(4)})`;
         card.style.opacity = opacity.toFixed(3);
+        card.style.boxShadow =
+          shadowFocus >= 0.999
+            ? SHADOW_CENTERED
+            : interpolateCardShadow(shadowFocus);
       });
     };
 
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-      const getScrollAmount = () =>
-        Math.round(Math.max(0, track.scrollWidth - window.innerWidth + 72));
+    mm.add(
+      "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+      () => {
+        const getScrollAmount = () =>
+          Math.round(Math.max(0, track.scrollWidth - window.innerWidth));
 
-      updateArc(0);
+        updateDepth(0);
 
-      const tween = gsap.to(track, {
-        x: () => -getScrollAmount(),
-        ease: "none",
-        modifiers: {
-          x: (x: string) => `${Math.round(parseFloat(x))}px`,
-        },
-        scrollTrigger: {
-          trigger: section,
-          start: "top 64px",
-          end: () => `+=${Math.round(Math.max(760, getScrollAmount() * 1.05))}`,
-          pin: true,
-          scrub: 0.75,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${self.progress.toFixed(
-                4
-              )})`;
-            }
-            const nextStep = Math.min(
-              4,
-              Math.max(1, Math.round(self.progress * 3) + 1)
-            );
-            setActiveStep(nextStep);
-            updateArc(self.progress);
+        const tween = gsap.to(track, {
+          x: () => -getScrollAmount(),
+          ease: "none",
+          modifiers: {
+            x: (x: string) => `${Math.round(parseFloat(x))}px`,
           },
-        },
-      });
-
-      return () => {
-        tween.kill();
-        cardRefs.current.forEach((card) => {
-          if (card) {
-            card.style.transform = "";
-            card.style.opacity = "";
-          }
+          scrollTrigger: {
+            trigger: section,
+            start: "top 64px",
+            end: () =>
+              `+=${Math.round(Math.max(760, getScrollAmount() * 1.05))}`,
+            pin: true,
+            scrub: 0.75,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              if (progressBarRef.current) {
+                progressBarRef.current.style.transform = `scaleX(${self.progress.toFixed(
+                  4
+                )})`;
+              }
+              const nextStep = Math.min(
+                4,
+                Math.max(1, Math.round(self.progress * 3) + 1)
+              );
+              setActiveStep(nextStep);
+              updateDepth(self.progress);
+            },
+          },
         });
-      };
-    });
+
+        return () => {
+          tween.kill();
+          cardRefs.current.forEach((card) => {
+            if (card) {
+              card.style.transform = "";
+              card.style.opacity = "";
+              card.style.boxShadow = "";
+            }
+          });
+        };
+      }
+    );
 
     return () => mm.revert();
   }, []);
@@ -122,7 +169,8 @@ export function MethodSection() {
     <section
       id="method"
       ref={sectionRef}
-      className="theme-light youvo-section relative overflow-hidden"
+      data-theme="light"
+      className="theme-light youvo-section relative overflow-hidden bg-[var(--surface-bg)] motion-safe:lg:[@media(max-height:820px)]:pt-[var(--space-64)]"
     >
       <div className="youvo-container">
         {/* Hairline label row -> 48px -> headline -> 20px -> sub -> progress line */}
@@ -132,7 +180,7 @@ export function MethodSection() {
           </span>
         </div>
 
-        <div className="mt-[var(--space-48)]">
+        <div className="mt-[var(--space-48)] motion-safe:lg:[@media(max-height:820px)]:mt-[var(--space-32)]">
           <TextReveal>
             <h2 className="youvo-h2 text-[#2A2823]">
               {ACADEMY_CONFIG.method.headingLine1}{" "}
@@ -153,15 +201,15 @@ export function MethodSection() {
                 className="h-full origin-left scale-x-0 bg-[#0B0B0C]"
               />
             </div>
-            <span className="youvo-mono shrink-0 text-[#5B574E]">
+            <span className="youvo-mono shrink-0 text-[#5B574E] tabular-nums">
               0{activeStep} / 0{ACADEMY_CONFIG.method.steps.length}
             </span>
           </div>
         </div>
       </div>
 
-      {/* 56px below header/progress -> Horizontal cards (~560px wide, 32px gap, aligned left edge, faded right edge) */}
-      <div className="mt-[var(--space-32)] motion-safe:lg:mt-[var(--space-56)] motion-safe:lg:[mask-image:linear-gradient(to_right,black_0%,black_95%,transparent_100%)]">
+      {/* Horizontal cards (~560px wide, 32px gap, aligned left edge, faded right edge) */}
+      <div className="mt-[var(--space-32)] motion-safe:lg:mt-[var(--space-40)] motion-safe:lg:[@media(max-height:820px)]:mt-[var(--space-24)] motion-safe:lg:[mask-image:linear-gradient(to_right,black_0%,black_95%,transparent_100%)]">
         <div className="youvo-container motion-safe:lg:max-w-none motion-safe:lg:px-0">
           <div
             ref={trackRef}
@@ -174,7 +222,7 @@ export function MethodSection() {
                   cardRefs.current[idx] = el;
                 }}
                 style={{ backfaceVisibility: "hidden" }}
-                className="flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)]/95 p-[var(--space-24)] text-[#2A2823] transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px] motion-safe:lg:w-[560px] motion-safe:lg:shrink-0"
+                className="flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)]/95 p-[var(--space-24)] text-[#2A2823] transition-[translate,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px] motion-safe:lg:w-[560px] motion-safe:lg:shrink-0"
               >
                 <div>
                   <div className="flex items-center justify-between border-b border-[#0B0B0C]/14 pb-[var(--space-16)]">

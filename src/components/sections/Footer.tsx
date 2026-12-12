@@ -59,9 +59,11 @@ export function Footer() {
 
   return (
     <footer
-      className="theme-dark relative z-10 border-t border-[#F3EFE6]/14 bg-[#0B0B0C] pt-[var(--space-64)] pb-[var(--space-96)] text-[#F3EFE6] md:pb-[var(--space-64)]"
+      data-theme="dark"
+      className="theme-dark relative z-30 bg-[#0B0B0C] pb-[var(--space-96)] text-[#F3EFE6] md:pb-[var(--space-64)]"
     >
       <div className="youvo-container">
+        <div className="border-t border-[#F3EFE6]/14 pt-[var(--space-64)]">
         <div className="grid grid-cols-1 gap-[var(--space-32)] md:grid-cols-12 md:gap-[var(--space-24)]">
           {/* Brand Column */}
           <div className="md:col-span-5">
@@ -188,6 +190,7 @@ export function Footer() {
             {ACADEMY_CONFIG.brand.fullName}. All rights reserved.
           </p>
           <p>Where power meets intelligence</p>
+        </div>
         </div>
       </div>
     </footer>

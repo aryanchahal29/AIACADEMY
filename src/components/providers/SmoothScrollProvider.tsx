@@ -67,10 +67,13 @@ export function SmoothScrollProvider({
       }
     });
 
-    const updateLenis = (time: number) => {
+    const updateLenis = (time: number, deltaTime: number) => {
       lenis.raf(time * 1000);
-      // Smooth decay when Lenis isn't actively scrolling
-      velocityRef.current *= 0.94;
+      // Frame-rate-independent exponential decay when Lenis isn't actively scrolling
+      const dt = Number.isFinite(deltaTime)
+        ? Math.min(0.1, Math.max(0, deltaTime / 1000))
+        : 1 / 60;
+      velocityRef.current *= Math.exp(-dt * 4.5);
     };
 
     gsap.ticker.add(updateLenis);

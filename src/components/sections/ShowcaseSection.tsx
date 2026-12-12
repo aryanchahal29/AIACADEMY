@@ -16,7 +16,8 @@ export function ShowcaseSection() {
   return (
     <section
       id="showcase"
-      className="theme-light youvo-section relative"
+      data-theme="light"
+      className="theme-light youvo-section relative bg-[var(--surface-bg)]"
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
@@ -54,7 +55,7 @@ export function ShowcaseSection() {
                 return (
                   <article
                     key={item.id}
-                    className={`${spanClass} flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]`}
+                    className={`${spanClass} flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-[var(--space-12)]">
@@ -118,7 +119,7 @@ export function ShowcaseSection() {
                 return (
                   <article
                     key={project.id}
-                    className={`${spanClass} flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]`}
+                    className={`${spanClass} flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]`}
                   >
                     <div>
                       <span className="youvo-mono text-[#5B574E]">

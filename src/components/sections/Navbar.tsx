@@ -2,10 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { trackEvent } from "@/lib/analytics";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface NavbarProps {
   onEnroll: (courseId?: CourseId, source?: string) => void;
@@ -14,6 +18,7 @@ interface NavbarProps {
 export function Navbar({ onEnroll }: NavbarProps) {
   const { scrollTo } = useSmoothScroll();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -21,6 +26,22 @@ export function Navbar({ onEnroll }: NavbarProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Compact nav pill slightly with stronger blur once scrolled past hero
+  useEffect(() => {
+    const heroEl = document.getElementById("hero-section");
+    if (!heroEl) return;
+
+    const st = ScrollTrigger.create({
+      trigger: heroEl,
+      start: "bottom 120px",
+      onEnter: () => setIsCompact(true),
+      onLeaveBack: () => setIsCompact(false),
+      onRefresh: (self) => setIsCompact(self.progress >= 1),
+    });
+
+    return () => st.kill();
   }, []);
 
   const handleNavClick = (href: string) => {
@@ -43,7 +64,11 @@ export function Navbar({ onEnroll }: NavbarProps) {
             color: "var(--nav-fg)",
             borderColor: "var(--nav-border)",
           }}
-          className="flex min-h-[var(--nav-height)] items-center justify-between gap-1 rounded-full border px-2 py-[var(--space-8)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl min-[400px]:px-[var(--space-16)] sm:px-[var(--space-24)]"
+          className={`academy-nav-pill flex items-center justify-between gap-1 rounded-full border ${
+            isCompact
+              ? "min-h-[52px] px-1.5 py-[4px] shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-2xl min-[400px]:px-[var(--space-12)] sm:px-[var(--space-20)]"
+              : "min-h-[var(--nav-height)] px-1.5 py-[var(--space-8)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl min-[400px]:px-[var(--space-16)] sm:px-[var(--space-24)]"
+          }`}
         >
           {/* Brand Lockup */}
           <a
@@ -52,12 +77,12 @@ export function Navbar({ onEnroll }: NavbarProps) {
               e.preventDefault();
               handleNavClick("#hero-section");
             }}
-            className="flex shrink-0 items-baseline gap-1 rounded-full px-1 py-[var(--space-4)] min-[400px]:gap-[var(--space-8)] min-[400px]:px-[var(--space-8)]"
+            className="flex shrink-0 items-baseline gap-1 rounded-full px-0.5 py-[var(--space-4)] min-[400px]:gap-[var(--space-8)] min-[400px]:px-[var(--space-8)]"
           >
             <span className="font-sans text-[20px] font-semibold leading-none tracking-[-0.02em]">
               {ACADEMY_CONFIG.brand.name}
             </span>
-            <span className="font-mono text-[10px] leading-snug font-medium whitespace-nowrap opacity-90 min-[400px]:text-[13px] min-[400px]:tracking-[0.045em]">
+            <span className="youvo-mono whitespace-nowrap opacity-90">
               {ACADEMY_CONFIG.brand.subname}
             </span>
           </a>
@@ -81,17 +106,22 @@ export function Navbar({ onEnroll }: NavbarProps) {
           </ul>
 
           {/* Right CTA */}
-          <div className="flex shrink-0 items-center gap-[var(--space-8)]">
+          <div className="flex shrink-0 items-center gap-1 min-[400px]:gap-[var(--space-8)]">
             <MagneticButton
               onClick={() => {
                 trackEvent("cta_click", { location: "navbar", label: ctaLabel });
                 onEnroll("essentials", "navbar");
               }}
               wipeVariant="ink"
-              className="inline-flex items-center rounded-full bg-[#D4FF3F] px-3 py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C] min-[400px]:px-[var(--space-24)]"
+              className={`inline-flex items-center rounded-full bg-[#D4FF3F] px-2.5 text-[15px] font-semibold text-[#0B0B0C] transition-[padding] duration-300 min-[400px]:px-[var(--space-24)] ${
+                isCompact ? "py-[var(--space-8)]" : "py-[var(--space-12)]"
+              }`}
             >
               <span>{ctaLabel}</span>
-              <ArrowUpRight className="hidden h-4 w-4 min-[400px]:block" aria-hidden="true" />
+              <ArrowUpRight
+                className="hidden h-4 w-4 min-[400px]:block"
+                aria-hidden="true"
+              />
             </MagneticButton>
 
             <button
@@ -121,7 +151,7 @@ export function Navbar({ onEnroll }: NavbarProps) {
               color: "var(--nav-fg)",
               borderColor: "var(--nav-border)",
             }}
-            className="mt-[var(--space-8)] max-h-[calc(100dvh-var(--nav-h)-var(--space-24))] overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border p-[var(--space-16)] shadow-xl backdrop-blur-xl lg:hidden"
+            className="academy-nav-surface mt-[var(--space-8)] max-h-[calc(100dvh-var(--nav-h)-var(--space-24))] overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border p-[var(--space-16)] shadow-xl backdrop-blur-xl lg:hidden"
           >
             <ul className="flex flex-col gap-[var(--space-4)]">
               {ACADEMY_CONFIG.nav.links.map((item) => (

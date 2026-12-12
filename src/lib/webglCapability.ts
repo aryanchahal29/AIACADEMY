@@ -19,22 +19,41 @@ export function hasWebGLSupport(): boolean {
 }
 
 function subscribeCapability(cb: () => void) {
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mql.addEventListener("change", cb);
+  const reducedMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const touchMql = window.matchMedia("(hover: none) and (pointer: coarse)");
+  reducedMql.addEventListener("change", cb);
+  touchMql.addEventListener("change", cb);
   window.addEventListener("resize", cb);
   return () => {
-    mql.removeEventListener("change", cb);
+    reducedMql.removeEventListener("change", cb);
+    touchMql.removeEventListener("change", cb);
     window.removeEventListener("resize", cb);
   };
 }
 
 function getCanRender3DSnapshot(): boolean {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isMobile = window.innerWidth < 768;
+  const isMobileViewport = window.innerWidth < 768;
+  const isTouchOnly = window.matchMedia(
+    "(hover: none) and (pointer: coarse)"
+  ).matches;
   const lowCores =
     typeof navigator.hardwareConcurrency === "number" &&
     navigator.hardwareConcurrency <= 2;
-  return !reduced && !isMobile && !lowCores && hasWebGLSupport();
+
+  const navWithMemory = navigator as Navigator & { deviceMemory?: number };
+  const lowMemory =
+    typeof navWithMemory.deviceMemory === "number" &&
+    navWithMemory.deviceMemory <= 2;
+
+  return (
+    !reduced &&
+    !isMobileViewport &&
+    !isTouchOnly &&
+    !lowCores &&
+    !lowMemory &&
+    hasWebGLSupport()
+  );
 }
 
 function getServerSnapshot(): boolean {

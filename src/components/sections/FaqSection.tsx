@@ -1,19 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Plus, Minus } from "lucide-react";
 import { ACADEMY_CONFIG } from "@/config/academy";
 import { TextReveal } from "@/components/ui/TextReveal";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string>(ACADEMY_CONFIG.faq.items[0].id);
   const prefersReducedMotion = useReducedMotion();
 
+  useEffect(() => {
+    const tid = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 320);
+    return () => window.clearTimeout(tid);
+  }, [openId]);
+
   return (
     <section
       id="faq"
-      className="theme-light youvo-section relative"
+      data-theme="light"
+      className="theme-light youvo-section relative bg-[var(--surface-bg)]"
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
@@ -50,24 +61,32 @@ export function FaqSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenId(isOpen ? "" : item.id)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-200 hover:bg-[#0B0B0C]/[0.04]"
+                      className="group flex w-full cursor-pointer items-center justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-200 hover:bg-[#0B0B0C]/[0.04]"
                     >
-                      <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#0B0B0C] sm:text-[20px]">
+                      <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#0B0B0C] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:translate-x-1 sm:text-[20px]">
                         {item.question}
                       </span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
                           isOpen
                             ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#D4FF3F]"
                             : "border-[var(--surface-border)] text-[#0B0B0C]"
                         }`}
                       >
-                        {isOpen ? (
-                          <Minus className="h-3.5 w-3.5" />
-                        ) : (
-                          <Plus className="h-3.5 w-3.5" />
-                        )}
+                        {/* Rotating +/- glyph: rotates vertical bar to horizontal '-' and fades horizontal bar when open */}
+                        <span
+                          className={`relative block h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                            isOpen ? "rotate-90" : "rotate-0"
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-1/2 left-0 h-[1.5px] w-full -translate-y-1/2 rounded-full bg-current transition-opacity duration-200 motion-reduce:transition-none ${
+                              isOpen ? "opacity-0" : "opacity-100"
+                            }`}
+                          />
+                          <span className="absolute top-0 left-1/2 h-full w-[1.5px] -translate-x-1/2 rounded-full bg-current" />
+                        </span>
                       </span>
                     </button>
                   </h3>

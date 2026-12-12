@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUp,
   Check,
   Compass,
   MessageCircle,
@@ -16,30 +23,195 @@ import {
   type CourseConfig,
   type CourseId,
 } from "@/config/academy";
+import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { Orbit } from "@/components/three/Orbit";
+import { OrbitViewSlot } from "@/components/three/SharedWebGLRoot";
 import { trackEvent } from "@/lib/analytics";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface CoursesSectionProps {
   onEnroll: (courseId: CourseId, source?: string) => void;
+  recommendedCourseId?: CourseId | null;
+  onRecommendCourse?: (courseId: CourseId | null) => void;
+}
+
+function CohortCountdown({ startIso }: { startIso: string | null }) {
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!startIso || !startIso.trim()) {
+      const raf = window.requestAnimationFrame(() => setLabel(null));
+      return () => window.cancelAnimationFrame(raf);
+    }
+    const targetMs = Date.parse(startIso);
+    if (Number.isNaN(targetMs)) {
+      const raf = window.requestAnimationFrame(() => setLabel(null));
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    let timeoutId: number | undefined;
+    const compute = () => {
+      const diffMs = targetMs - Date.now();
+      if (diffMs <= 0) {
+        setLabel(
+          ACADEMY_CONFIG.cohort.isOpen ? "Cohort started" : "Join the waitlist"
+        );
+        return;
+      }
+      if (diffMs < 60_000) {
+        setLabel("< 1m");
+      } else {
+        const totalMins = Math.floor(diffMs / 60000);
+        const days = Math.floor(totalMins / (60 * 24));
+        const hours = Math.floor((totalMins % (60 * 24)) / 60);
+        const mins = totalMins % 60;
+        const d = String(days);
+        const h = String(hours).padStart(2, "0");
+        const m = String(mins).padStart(2, "0");
+        setLabel(`${d}d ${h}h ${m}m`);
+      }
+      const nextDelay =
+        diffMs <= 120_000
+          ? Math.min(5000, diffMs + 50)
+          : Math.min(30000, diffMs - 120_000);
+      timeoutId = window.setTimeout(compute, Math.max(250, nextDelay));
+    };
+
+    const raf = window.requestAnimationFrame(compute);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [startIso]);
+
+  if (!label) return null;
+
+  return (
+    <span className="youvo-mono inline-flex items-center rounded-full border border-current/20 px-[var(--space-12)] py-[var(--space-4)] text-[13px] tabular-nums">
+      {label}
+    </span>
+  );
+}
+
+function SeatsLeftBar({
+  seatsLeft,
+  totalSeats,
+  isDark,
+}: {
+  seatsLeft: number | null;
+  totalSeats: number | null;
+  isDark: boolean;
+}) {
+  const fillRef = useRef<HTMLDivElement | null>(null);
+
+  const hasValidSeats =
+    typeof totalSeats === "number" &&
+    totalSeats > 0 &&
+    typeof seatsLeft === "number" &&
+    seatsLeft >= 0;
+
+  const safeLeft = hasValidSeats ? Math.min(totalSeats, seatsLeft) : 0;
+  const ratio = hasValidSeats
+    ? safeLeft === 0
+      ? 0
+      : Math.max(0.04, safeLeft / totalSeats)
+    : 0;
+
+  useEffect(() => {
+    const fill = fillRef.current;
+    if (!fill || !hasValidSeats) return;
+
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (reduced) {
+      fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        fill,
+        { scaleX: 0 },
+        {
+          scaleX: ratio,
+          duration: 0.85,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: fill,
+            start: "top 92%",
+            once: true,
+          },
+        }
+      );
+    }, fill);
+
+    return () => ctx.revert();
+  }, [hasValidSeats, ratio]);
+
+  if (!hasValidSeats) return null;
+
+  return (
+    <div className="mt-[var(--space-16)]">
+      <div className="flex items-center justify-between text-[15px] font-medium">
+        <span className={isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"}>
+          {safeLeft} of {totalSeats} seats left
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        className={`mt-[var(--space-8)] h-[5px] w-full overflow-hidden rounded-full ${
+          isDark ? "bg-[#F3EFE6]/15" : "bg-[#0B0B0C]/14"
+        }`}
+      >
+        <div
+          ref={fillRef}
+          style={{ transform: `scaleX(${ratio.toFixed(4)})` }}
+          className={`h-full w-full origin-left rounded-full ${
+            isDark ? "bg-[#D4FF3F]" : "bg-[#0B0B0C]"
+          }`}
+        />
+      </div>
+    </div>
+  );
 }
 
 function TiltCourseCard({
   course,
   variant,
+  index,
+  isRecommended,
   onEnroll,
 }: {
   course: CourseConfig;
   variant: "light" | "dark";
+  index: number;
+  isRecommended: boolean;
   onEnroll: (courseId: CourseId, source?: string) => void;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
   const sheenRef = useRef<HTMLDivElement | null>(null);
-  const targetRotRef = useRef({ x: 0, y: 0, hovering: false });
-  const currentRotRef = useRef({ x: 0, y: 0 });
+  const badgeLayerRef = useRef<HTMLDivElement | null>(null);
+  const titleLayerRef = useRef<HTMLDivElement | null>(null);
+  const priceLayerRef = useRef<HTMLDivElement | null>(null);
+  const buttonLayerRef = useRef<HTMLDivElement | null>(null);
 
+  const springRef = useRef({
+    rx: 0,
+    ry: 0,
+    vx: 0,
+    vy: 0,
+    zFactor: 0,
+    vz: 0,
+    targetX: 0,
+    targetY: 0,
+    hovering: false,
+  });
+
+  // Entry reveal: translateY(40px) -> 0 + opacity with progressive-enhancement fail-safe
   useEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -48,135 +220,286 @@ function TiltCourseCard({
     ).matches;
     if (reduced) return;
 
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.96) return;
+
+    let tween: gsap.core.Tween | null = null;
+    let failSafe: number | undefined;
+
     const ctx = gsap.context(() => {
-      gsap.from(el, {
-        y: 24,
-        rotateX: 6,
-        duration: 0.8,
+      tween = gsap.from(el, {
+        y: 40,
+        opacity: 0,
+        duration: 0.78,
+        delay: index * 0.07,
         ease: "power3.out",
-        clearProps: "transform",
+        clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: el,
-          start: "top 88%",
+          start: "top 90%",
           once: true,
+          onEnter: () => {
+            if (failSafe !== undefined) {
+              window.clearTimeout(failSafe);
+              failSafe = undefined;
+            }
+          },
         },
       });
     }, el);
 
-    return () => ctx.revert();
-  }, []);
+    failSafe = window.setTimeout(() => {
+      const currentRect = el.getBoundingClientRect();
+      if (
+        currentRect.top < window.innerHeight * 0.96 &&
+        el.style.opacity === "0"
+      ) {
+        tween?.kill();
+        el.style.opacity = "1";
+        el.style.transform = "";
+      }
+    }, 1800);
 
+    return () => {
+      if (failSafe !== undefined) window.clearTimeout(failSafe);
+      ctx.revert();
+    };
+  }, [index]);
+
+  // Spring-eased 3D tilt (max 5 deg) & layered Z separation on pointer-fine devices only
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const fine = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (!fine || reduced) return;
 
     let rafId = 0;
-    const tick = () => {
-      const target = targetRotRef.current;
-      const cur = currentRotRef.current;
-      cur.x += (target.x - cur.x) * 0.14;
-      cur.y += (target.y - cur.y) * 0.14;
+    let active = false;
 
-      if (target.hovering || Math.abs(cur.x) > 0.02 || Math.abs(cur.y) > 0.02) {
-        const liftY = target.hovering ? -4 : 0;
-        card.style.transform = `perspective(1200px) translate3d(0, ${liftY}px, 0) rotateX(${cur.x.toFixed(
-          2
-        )}deg) rotateY(${cur.y.toFixed(2)}deg)`;
-      } else {
-        card.style.transform = "";
+    const resetFlat = () => {
+      card.style.transform = "";
+      card.style.willChange = "";
+      if (badgeLayerRef.current) badgeLayerRef.current.style.transform = "";
+      if (titleLayerRef.current) titleLayerRef.current.style.transform = "";
+      if (priceLayerRef.current) priceLayerRef.current.style.transform = "";
+      if (buttonLayerRef.current) buttonLayerRef.current.style.transform = "";
+    };
+
+    const applyTransforms = (rawRx: number, rawRy: number, rawZ: number) => {
+      const rx = Math.max(-5, Math.min(5, rawRx));
+      const ry = Math.max(-5, Math.min(5, rawRy));
+      const z = Math.max(0, Math.min(1, rawZ));
+      const liftY = -4 * z;
+      card.style.transform = `perspective(1200px) translate3d(0, ${liftY.toFixed(
+        2
+      )}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+
+      // Exact Z depth hierarchy: badge 40px, title 24px, price 16px, button 32px
+      if (badgeLayerRef.current) {
+        badgeLayerRef.current.style.transform = `translateZ(${(40 * z).toFixed(
+          1
+        )}px)`;
       }
+      if (titleLayerRef.current) {
+        titleLayerRef.current.style.transform = `translateZ(${(24 * z).toFixed(
+          1
+        )}px)`;
+      }
+      if (priceLayerRef.current) {
+        priceLayerRef.current.style.transform = `translateZ(${(16 * z).toFixed(
+          1
+        )}px)`;
+      }
+      if (buttonLayerRef.current) {
+        buttonLayerRef.current.style.transform = `translateZ(${(32 * z).toFixed(
+          1
+        )}px)`;
+      }
+    };
+
+    const tick = () => {
+      const s = springRef.current;
+      const stiffness = 0.14;
+      const damping = 0.72;
+
+      const tx = s.hovering ? s.targetX : 0;
+      const ty = s.hovering ? s.targetY : 0;
+      const tz = s.hovering ? 1 : 0;
+
+      s.vx = (s.vx + (tx - s.rx) * stiffness) * damping;
+      s.vy = (s.vy + (ty - s.ry) * stiffness) * damping;
+      s.vz = (s.vz + (tz - s.zFactor) * 0.16) * 0.72;
+
+      s.rx += s.vx;
+      s.ry += s.vy;
+      s.zFactor += s.vz;
+
+      const settled =
+        Math.abs(tx - s.rx) < 0.015 &&
+        Math.abs(ty - s.ry) < 0.015 &&
+        Math.abs(tz - s.zFactor) < 0.005 &&
+        Math.abs(s.vx) < 0.015 &&
+        Math.abs(s.vy) < 0.015 &&
+        Math.abs(s.vz) < 0.005;
+
+      if (settled) {
+        s.rx = tx;
+        s.ry = ty;
+        s.vx = 0;
+        s.vy = 0;
+        s.zFactor = tz;
+        s.vz = 0;
+        if (s.hovering) {
+          applyTransforms(tx, ty, tz);
+          card.style.willChange = "";
+        } else {
+          resetFlat();
+        }
+        active = false;
+        rafId = 0;
+        return;
+      }
+
+      card.style.willChange = "transform";
+      applyTransforms(s.rx, s.ry, s.zFactor);
+
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const card = cardRef.current;
-    const sheen = sheenRef.current;
-    if (!card) return;
-
-    const rect = card.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-
-    targetRotRef.current = {
-      y: (px - 0.5) * 12,
-      x: -(py - 0.5) * 12,
-      hovering: true,
+    const startLoop = () => {
+      if (!active) {
+        active = true;
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
-    if (sheen) {
-      const sheenColor =
-        variant === "dark"
-          ? "rgba(212, 255, 63, 0.12)"
-          : "rgba(11, 11, 12, 0.05)";
-      sheen.style.opacity = "1";
-      sheen.style.background = `radial-gradient(520px circle at ${(
-        px * 100
-      ).toFixed(1)}% ${(py * 100).toFixed(
-        1
-      )}%, ${sheenColor}, transparent 68%)`;
-    }
-  };
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const px = Math.max(
+        0,
+        Math.min(1, (e.clientX - rect.left) / rect.width)
+      );
+      const py = Math.max(
+        0,
+        Math.min(1, (e.clientY - rect.top) / rect.height)
+      );
 
-  const handlePointerLeave = () => {
-    targetRotRef.current = { x: 0, y: 0, hovering: false };
-    if (sheenRef.current) {
-      sheenRef.current.style.opacity = "0";
-    }
-  };
+      // Up to 5 degrees tilt toward pointer
+      springRef.current.targetY = Math.max(-5, Math.min(5, (px - 0.5) * 10));
+      springRef.current.targetX = Math.max(-5, Math.min(5, -(py - 0.5) * 10));
+      springRef.current.hovering = true;
+      startLoop();
+
+      if (sheenRef.current) {
+        const sheenColor =
+          variant === "dark"
+            ? "rgba(255, 253, 248, 0.22)"
+            : "rgba(255, 255, 255, 0.45)";
+        sheenRef.current.style.opacity = "1";
+        sheenRef.current.style.background = `radial-gradient(520px circle at ${(
+          px * 100
+        ).toFixed(1)}% ${(py * 100).toFixed(
+          1
+        )}%, ${sheenColor}, transparent 68%)`;
+      }
+    };
+
+    const onPointerLeave = () => {
+      springRef.current.hovering = false;
+      startLoop();
+      if (sheenRef.current) {
+        sheenRef.current.style.opacity = "0";
+      }
+    };
+
+    card.addEventListener("pointermove", onPointerMove);
+    card.addEventListener("pointerleave", onPointerLeave);
+
+    return () => {
+      card.removeEventListener("pointermove", onPointerMove);
+      card.removeEventListener("pointerleave", onPointerLeave);
+      window.cancelAnimationFrame(rafId);
+      resetFlat();
+    };
+  }, [variant]);
 
   const isDark = variant === "dark";
   const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
     ? course.ctaLabel
     : ACADEMY_CONFIG.nav.waitlistLabel;
 
+  const recommendedRingClass = isRecommended
+    ? isDark
+      ? "ring-2 ring-[#D4FF3F] shadow-[0_0_0_4px_rgba(212,255,63,0.16),0_22px_48px_rgba(0,0,0,0.45)]"
+      : "ring-2 ring-[#D4FF3F] shadow-[0_0_0_4px_rgba(212,255,63,0.28),0_20px_44px_rgba(11,11,12,0.08)]"
+    : "";
+
+  const cardSurfaceClass = isDark
+    ? `border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6] ${
+        !isRecommended
+          ? "[@media(hover:hover)]:hover:shadow-[0_22px_48px_rgba(0,0,0,0.45)]"
+          : ""
+      }`
+    : `border-[#0B0B0C]/16 bg-[#FAF7F0] text-[#2A2823] ${
+        !isRecommended
+          ? "[@media(hover:hover)]:hover:shadow-[0_20px_44px_rgba(11,11,12,0.08)]"
+          : ""
+      }`;
+
   return (
     <article
+      id={`course-card-${course.id}`}
       ref={cardRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      style={{ transformStyle: "preserve-3d" }}
+      style={{
+        transformStyle: "preserve-3d",
+        backfaceVisibility: "hidden",
+      }}
       className={`${
         isDark ? "theme-dark" : "theme-light"
-      } relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border p-[var(--space-24)] transition-shadow duration-200 md:p-[40px] ${
-        isDark
-          ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6] hover:shadow-[0_22px_48px_rgba(0,0,0,0.45)]"
-          : "border-[#0B0B0C]/16 bg-[#FAF7F0] text-[#2A2823] hover:shadow-[0_20px_44px_rgba(11,11,12,0.08)]"
-      }`}
+      } relative flex h-full flex-col justify-between rounded-[var(--radius-card)] border p-[var(--space-24)] transition-shadow duration-200 motion-reduce:transition-none motion-reduce:transform-none md:p-[40px] ${cardSurfaceClass} ${recommendedRingClass}`}
     >
       <div
-        ref={sheenRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[var(--radius-card)]"
+      >
+        <div
+          ref={sheenRef}
+          className="absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-300 motion-reduce:transition-none"
+        />
+      </div>
 
       <div
         style={{ transformStyle: "preserve-3d" }}
         className="relative z-10 flex h-full flex-col justify-between"
       >
-        <div>
-          {/* Label row (13px mono, single label) */}
+        <div style={{ transformStyle: "preserve-3d" }}>
+          {/* Label / Badge row (40px translateZ on hover, 0px flat at rest) */}
           <div
-            style={{ transform: "translateZ(18px)" }}
+            ref={badgeLayerRef}
+            style={{ backfaceVisibility: "hidden" }}
             className="flex flex-wrap items-center justify-between gap-[var(--space-12)] border-b border-current/14 pb-[var(--space-16)]"
           >
-            <span
-              className={`youvo-mono ${
-                isDark ? "text-[#B5B1A6]" : "text-[#5B574E]"
-              }`}
-            >
-              {course.number} {course.badge}
-            </span>
+            <div className="flex flex-wrap items-center gap-[var(--space-8)]">
+              <span
+                className={`youvo-mono ${
+                  isDark ? "text-[#B5B1A6]" : "text-[#5B574E]"
+                }`}
+              >
+                {course.number} {course.badge}
+              </span>
+              {isRecommended && (
+                <span className="youvo-mono rounded-full bg-[#D4FF3F] px-[var(--space-12)] py-[2px] text-[#0B0B0C]">
+                  Recommended
+                </span>
+              )}
+            </div>
             <span
               className={`text-[15px] font-medium ${
                 isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
@@ -186,9 +509,10 @@ function TiltCourseCard({
             </span>
           </div>
 
-          {/* Label -> Title 24px */}
+          {/* Title (24px translateZ on hover, 0px flat at rest) */}
           <div
-            style={{ transform: "translateZ(28px)" }}
+            ref={titleLayerRef}
+            style={{ backfaceVisibility: "hidden" }}
             className="mt-[var(--space-24)]"
           >
             <h3
@@ -200,9 +524,8 @@ function TiltCourseCard({
             </h3>
           </div>
 
-          {/* Title -> Text 16px (card body 17px) */}
+          {/* Tagline */}
           <p
-            style={{ transform: "translateZ(16px)" }}
             className={`mt-[var(--space-16)] text-[17px] leading-[1.6] ${
               isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
             }`}
@@ -210,11 +533,8 @@ function TiltCourseCard({
             {course.tagline}
           </p>
 
-          {/* Text -> Meta 32px */}
-          <div
-            style={{ transform: "translateZ(14px)" }}
-            className="mt-[var(--space-32)] space-y-[var(--space-16)] border-y border-current/14 py-[var(--space-24)]"
-          >
+          {/* Outcomes & Audience */}
+          <div className="mt-[var(--space-32)] space-y-[var(--space-16)] border-y border-current/14 py-[var(--space-24)]">
             <p className="text-[17px] leading-[1.6]">{course.audience}</p>
             {course.notForYouNote && (
               <p
@@ -255,20 +575,29 @@ function TiltCourseCard({
           </div>
         </div>
 
-        {/* Meta -> CTA 32px */}
+        {/* Price (16px Z) + Countdown + Seats Bar + CTA Button (32px Z) */}
         <div
-          style={{ transform: "translateZ(24px)" }}
+          style={{ transformStyle: "preserve-3d" }}
           className="mt-[var(--space-32)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-[var(--space-16)]">
-            <div>
-              <span
-                className={`font-serif text-[32px] leading-none tracking-[-0.015em] ${
-                  isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
-                }`}
-              >
-                {course.priceDisplay}
-              </span>
+          <div
+            style={{ transformStyle: "preserve-3d" }}
+            className="flex flex-wrap items-center justify-between gap-[var(--space-16)]"
+          >
+            <div
+              ref={priceLayerRef}
+              style={{ backfaceVisibility: "hidden" }}
+            >
+              <div className="flex flex-wrap items-center gap-[var(--space-12)]">
+                <span
+                  className={`font-serif text-[32px] leading-none tracking-[-0.015em] ${
+                    isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
+                  }`}
+                >
+                  {course.priceDisplay}
+                </span>
+                <CohortCountdown startIso={course.cohortStartIso} />
+              </div>
               <p
                 className={`mt-[var(--space-8)] text-[15px] font-medium ${
                   isDark ? "text-[#D4FF3F]" : "text-[#2A2823]"
@@ -278,7 +607,10 @@ function TiltCourseCard({
               </p>
             </div>
 
-            <div style={{ transform: "translateZ(32px)" }}>
+            <div
+              ref={buttonLayerRef}
+              style={{ backfaceVisibility: "hidden" }}
+            >
               <MagneticButton
                 onClick={() => {
                   trackEvent("cta_click", {
@@ -300,6 +632,12 @@ function TiltCourseCard({
               </MagneticButton>
             </div>
           </div>
+
+          <SeatsLeftBar
+            seatsLeft={course.seatsLeft}
+            totalSeats={course.totalSeats}
+            isDark={isDark}
+          />
 
           <div
             className={`mt-[var(--space-16)] space-y-[var(--space-4)] text-[15px] ${
@@ -323,12 +661,16 @@ type WeeklyHours = "light" | "deep";
 
 function CourseSelectorWidget({
   onEnroll,
+  onRecommendCourse,
 }: {
   onEnroll: (courseId: CourseId, source?: string) => void;
+  onRecommendCourse?: (courseId: CourseId | null) => void;
 }) {
+  const { scrollTo } = useSmoothScroll();
   const [coding, setCoding] = useState<CodingLevel | null>(null);
   const [goal, setGoal] = useState<GoalType | null>(null);
   const [hours, setHours] = useState<WeeklyHours | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
   const recommendation = useMemo(() => {
@@ -369,7 +711,20 @@ function CourseSelectorWidget({
     };
   }, [coding, goal, hours]);
 
+  const onRecommendCourseRef = useRef(onRecommendCourse);
   useEffect(() => {
+    onRecommendCourseRef.current = onRecommendCourse;
+  }, [onRecommendCourse]);
+
+  const didMountRef = useRef(false);
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      if (!recommendation) return;
+    }
+    onRecommendCourseRef.current?.(
+      recommendation ? recommendation.courseId : null
+    );
     if (recommendation) {
       trackEvent("quiz_complete", {
         recommendedCourse: recommendation.courseId,
@@ -378,6 +733,10 @@ function CourseSelectorWidget({
         hours: hours ?? "",
       });
     }
+    const tid = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 320);
+    return () => window.clearTimeout(tid);
   }, [recommendation, coding, goal, hours]);
 
   const reset = () => {
@@ -391,7 +750,7 @@ function CourseSelectorWidget({
     : ACADEMY_CONFIG.nav.waitlistLabel;
 
   return (
-    <div className="mt-[var(--space-56)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
+    <div className="mt-[var(--space-56)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] motion-reduce:transition-none motion-reduce:transform-none md:p-[40px]">
       <div className="flex flex-wrap items-start justify-between gap-[var(--space-16)] border-b border-[var(--surface-border)] pb-[var(--space-24)]">
         <div className="flex items-start gap-[var(--space-16)]">
           <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
@@ -434,7 +793,18 @@ function CourseSelectorWidget({
               <motion.button
                 key={opt.id}
                 type="button"
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                whileTap={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        scale: 0.96,
+                        transition: {
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 22,
+                        },
+                      }
+                }
                 aria-pressed={coding === opt.id}
                 onClick={() => setCoding(opt.id as CodingLevel)}
                 className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
@@ -456,14 +826,28 @@ function CourseSelectorWidget({
           </legend>
           <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
             {[
-              { id: "productivity", label: "Prompt systems & no-code automation" },
+              {
+                id: "productivity",
+                label: "Prompt systems & no-code automation",
+              },
               { id: "products", label: "APIs, RAG chatbots & AI products" },
               { id: "both", label: "Both workflow and product builds" },
             ].map((opt) => (
               <motion.button
                 key={opt.id}
                 type="button"
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                whileTap={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        scale: 0.96,
+                        transition: {
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 22,
+                        },
+                      }
+                }
                 aria-pressed={goal === opt.id}
                 onClick={() => setGoal(opt.id as GoalType)}
                 className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
@@ -491,7 +875,18 @@ function CourseSelectorWidget({
               <motion.button
                 key={opt.id}
                 type="button"
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                whileTap={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        scale: 0.96,
+                        transition: {
+                          type: "spring",
+                          stiffness: 520,
+                          damping: 22,
+                        },
+                      }
+                }
                 aria-pressed={hours === opt.id}
                 onClick={() => setHours(opt.id as WeeklyHours)}
                 className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
@@ -507,19 +902,25 @@ function CourseSelectorWidget({
         </fieldset>
       </div>
 
-      {/* Output Box with 3D rotateY Flip */}
+      {/* Output Box: 3D rotateY 90deg -> 0deg (500ms), ends completely flat */}
       {recommendation ? (
         <motion.div
+          ref={resultRef}
           key={recommendation.courseId}
           initial={
             prefersReducedMotion
               ? undefined
-              : { rotateY: -72, transformPerspective: 1100 }
+              : { rotateY: 90, opacity: 0, transformPerspective: 1100 }
           }
-          animate={{ rotateY: 0 }}
+          animate={{ rotateY: 0, opacity: 1 }}
           transition={{
-            duration: prefersReducedMotion ? 0 : 0.65,
+            duration: prefersReducedMotion ? 0 : 0.5,
             ease: [0.22, 1, 0.36, 1],
+          }}
+          onAnimationComplete={() => {
+            if (resultRef.current) {
+              resultRef.current.style.transform = "";
+            }
           }}
           aria-live="polite"
           className="theme-dark mt-[var(--space-32)] flex flex-col items-start justify-between gap-[var(--space-24)] rounded-[var(--radius-panel)] border border-[#0B0B0C] bg-[#0B0B0C] p-[var(--space-24)] text-[#F3EFE6] sm:flex-row sm:items-center md:p-[var(--space-32)]"
@@ -553,11 +954,22 @@ function CourseSelectorWidget({
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </MagneticButton>
 
+            <button
+              type="button"
+              onClick={() =>
+                scrollTo(`#course-card-${recommendation.courseId}`)
+              }
+              className="inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+            >
+              <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              <span>View highlighted card</span>
+            </button>
+
             <a
               href={ACADEMY_CONFIG.brand.whatsappUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+              className="inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>Ask me directly</span>
@@ -602,12 +1014,33 @@ function progressToPathStage(p: number): PathStage {
   return -1;
 }
 
-export function CoursesSection({ onEnroll }: CoursesSectionProps) {
+export function CoursesSection({
+  onEnroll,
+  recommendedCourseId: externalRecommended,
+  onRecommendCourse,
+}: CoursesSectionProps) {
   const pathCardRef = useRef<HTMLDivElement | null>(null);
   const horizontalLineRef = useRef<HTMLDivElement | null>(null);
   const verticalLineRef = useRef<HTMLDivElement | null>(null);
+  const pathDissolveRef = useRef<number>(0);
+
   // Default stage = 4 (all reached) so reduced-motion & no-JS always show every node reached
   const [pathStage, setPathStage] = useState<PathStage>(4);
+  const [internalRecommended, setInternalRecommended] =
+    useState<CourseId | null>(null);
+
+  const recommendedCourseId =
+    externalRecommended !== undefined
+      ? externalRecommended
+      : internalRecommended;
+
+  const handleRecommend = useCallback(
+    (id: CourseId | null) => {
+      setInternalRecommended(id);
+      onRecommendCourse?.(id);
+    },
+    [onRecommendCourse]
+  );
 
   useEffect(() => {
     const container = pathCardRef.current;
@@ -616,10 +1049,16 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (reduced) return;
+    if (reduced) {
+      pathDissolveRef.current = 0.5;
+      return;
+    }
 
     const applyProgress = (p: number) => {
       const clamped = Math.max(0, Math.min(1, p));
+      // Drive the small Path Orbit dissolve 0 (01 AI Essentials) -> 1 (02 AI Mastery)
+      pathDissolveRef.current = clamped;
+
       if (horizontalLineRef.current) {
         horizontalLineRef.current.style.transform = `scaleX(${clamped.toFixed(
           4
@@ -640,6 +1079,7 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
       end: "bottom 36%",
       scrub: true,
       onUpdate: (self) => applyProgress(self.progress),
+      onRefresh: (self) => applyProgress(self.progress),
     });
 
     applyProgress(st.progress);
@@ -652,10 +1092,10 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
   return (
     <section
       id="courses"
-      className="theme-light youvo-section relative"
+      data-theme="light"
+      className="theme-light youvo-section relative bg-[var(--surface-bg)]"
     >
       <div className="youvo-container">
-        {/* Identical Header Rhythm: hairline -> 48px -> headline -> 20px -> sub -> 56px -> content */}
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
           <span className="youvo-mono text-[var(--surface-label)]">
             {ACADEMY_CONFIG.courses.sectionLabel}
@@ -676,20 +1116,51 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
           </p>
         </div>
 
-        {/* 56px below subtext -> Content */}
         <div className="mt-[var(--space-56)]">
-          {/* "The path" Card: Full-width Scroll Stepper */}
+          {/* "The path" Card with 220px Orbit on the right side tied to stepper progress */}
           <div
             ref={pathCardRef}
             className="mb-[var(--space-32)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] md:p-[40px]"
           >
-            <div className="max-w-2xl">
-              <h3 className="youvo-h3-sans text-[#0B0B0C]">
-                {ACADEMY_CONFIG.courses.bridge.title}
-              </h3>
-              <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#2A2823]">
-                {ACADEMY_CONFIG.courses.bridge.description}
-              </p>
+            <div className="flex flex-col items-start justify-between gap-[var(--space-24)] md:flex-row md:items-center">
+              <div className="max-w-2xl">
+                <h3 className="youvo-h3-sans text-[#0B0B0C]">
+                  {ACADEMY_CONFIG.courses.bridge.title}
+                </h3>
+                <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#2A2823]">
+                  {ACADEMY_CONFIG.courses.bridge.description}
+                </p>
+              </div>
+
+              {/* ~220px Theme-Aware Path Orbit on card's right side */}
+              <div className="mx-auto h-[200px] w-[200px] shrink-0 sm:h-[220px] sm:w-[220px] md:mx-0">
+                <OrbitViewSlot
+                  id="path-orbit"
+                  className="pointer-events-none h-full w-full"
+                  baseCameraZ={6.1}
+                  ariaLabel="Path progression Orbit transitioning from the marble Neural Core at AI Essentials to a luminous node network at AI Mastery."
+                  fallbackSrc="/images/orbit-fallback.png"
+                  fallbackWidth={440}
+                  fallbackHeight={440}
+                  fallbackSizes="220px"
+                  fallbackClassName="h-full w-full object-contain drop-shadow-[0_12px_20px_rgba(11,11,12,0.16)]"
+                >
+                  {({ isOnScreen }) => (
+                    <Orbit
+                      dissolveRef={pathDissolveRef}
+                      theme="light"
+                      showSatellites={false}
+                      showBackgroundParticles={false}
+                      seamParticleCount={0}
+                      autoRotateSpeed={0.05}
+                      maxTiltDeg={0}
+                      baseCameraZ={6.1}
+                      aspectThreshold={1.0}
+                      active={isOnScreen}
+                    />
+                  )}
+                </OrbitViewSlot>
+              </div>
             </div>
 
             {/* Desktop Horizontal Stepper */}
@@ -700,12 +1171,10 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
               </div>
 
               <div className="relative w-full">
-                {/* Base line: 1.5px #2A2823 at 35% spanning full inner width */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute top-[6.25px] right-0 left-0 h-[1.5px] bg-[#2A2823]/35"
                 />
-                {/* Active Ink line: 2px #0B0B0C scaleX tied to scroll progress */}
                 <div
                   ref={horizontalLineRef}
                   aria-hidden="true"
@@ -715,7 +1184,8 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
 
                 <ol className="relative z-10 grid w-full grid-cols-4 gap-4">
                   {PATH_STEPS.map((label, idx) => {
-                    const isReached = pathStage === 4 || (pathStage > idx && pathStage !== -1);
+                    const isReached =
+                      pathStage === 4 || (pathStage > idx && pathStage !== -1);
                     const isCurrent = pathStage === idx;
 
                     const nodeClass = isCurrent
@@ -758,12 +1228,10 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
               </div>
 
               <div className="relative pl-[28px]">
-                {/* Vertical track line */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute top-[7px] bottom-[7px] left-[6.25px] w-[1.5px] bg-[#2A2823]/35"
                 />
-                {/* Vertical Ink active line */}
                 <div
                   ref={verticalLineRef}
                   aria-hidden="true"
@@ -773,7 +1241,8 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
 
                 <ol className="flex flex-col gap-[var(--space-20)]">
                   {PATH_STEPS.map((label, idx) => {
-                    const isReached = pathStage === 4 || (pathStage > idx && pathStage !== -1);
+                    const isReached =
+                      pathStage === 4 || (pathStage > idx && pathStage !== -1);
                     const isCurrent = pathStage === idx;
 
                     const nodeClass = isCurrent
@@ -815,6 +1284,8 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
               <TiltCourseCard
                 course={essentials}
                 variant="light"
+                index={0}
+                isRecommended={recommendedCourseId === essentials.id}
                 onEnroll={onEnroll}
               />
             </div>
@@ -823,13 +1294,18 @@ export function CoursesSection({ onEnroll }: CoursesSectionProps) {
               <TiltCourseCard
                 course={mastery}
                 variant="dark"
+                index={1}
+                isRecommended={recommendedCourseId === mastery.id}
                 onEnroll={onEnroll}
               />
             </div>
           </div>
 
           {/* Quiz */}
-          <CourseSelectorWidget onEnroll={onEnroll} />
+          <CourseSelectorWidget
+            onEnroll={onEnroll}
+            onRecommendCourse={handleRecommend}
+          />
         </div>
       </div>
     </section>
