@@ -7,6 +7,7 @@ export type TrackEventName =
   | "enrollment_submit"
   | "intro_video_open"
   | "persona_cta_click"
+  | "approach_courses_click"
   | "approach_quiz_click"
   | "approach_whatsapp_click";
 

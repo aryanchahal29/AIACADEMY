@@ -17,6 +17,7 @@ export type HeroModelVariant = "neuralCore" | "legacy";
 export type ConnectorStyle = "docks" | "legacy";
 export type MarqueeStyleVariant = "ivoryRail" | "graphite";
 export type ApproachStyleVariant = "pathRows" | "legacy";
+export type ApproachIntroStyleVariant = "versus" | "timeline" | "legacy";
 
 export type ToolIconKey =
   | "brand-openai"
@@ -61,10 +62,11 @@ export interface FactCounterItem {
   label: string;
 }
 
-export interface ApproachHowItRunsStep {
-  number: string;
+export interface ApproachVersusCard {
+  label: string;
   title: string;
-  description: string;
+  summary: string;
+  rows: string[];
 }
 
 export function resolveConfigCopy(
@@ -187,6 +189,12 @@ export const ACADEMY_CONFIG = {
 
   /** Toggle the "What you can check before you pay" trust block in Approach */
   showTrustStrip: false as boolean,
+
+  /** Toggle the first half of Approach between "versus", archived "timeline", and archived "legacy" sticky card */
+  approachIntroStyle: "versus" as ApproachIntroStyleVariant,
+
+  /** Toggle the subtle decision link line under the Approach versus cards */
+  approachCtaLine: true as boolean,
 
   /** Toggle the second half of Approach between calm "pathRows" and archived "legacy" cards+panel */
   approachStyle: "legacy" as ApproachStyleVariant,
@@ -323,57 +331,39 @@ export const ACADEMY_CONFIG = {
 
   approach: {
     sectionLabel: "01 — Approach",
-    statementWords: [
-      { text: "AI", italic: false },
-      { text: "tools", italic: false },
-      { text: "change", italic: false },
-      { text: "every", italic: false },
-      { text: "month.", italic: false },
-      { text: "The", italic: false },
-      { text: "thinking", italic: false },
-      { text: "behind", italic: false },
-      { text: "them", italic: false },
-      { text: "doesn't.", italic: false },
-      { text: "I", italic: false },
-      { text: "teach", italic: false },
-      { text: "how", italic: false },
-      { text: "these", italic: false },
-      { text: "models", italic: false },
-      { text: "work,", italic: false },
-      { text: "where", italic: false },
-      { text: "they", italic: false },
-      { text: "break,", italic: false },
-      { text: "and", italic: false },
-      { text: "how", italic: false },
-      { text: "to", italic: false },
-      { text: "build", italic: false },
-      { text: "things", italic: false },
-      { text: "you", italic: true },
-      { text: "can", italic: true },
-      { text: "trust.", italic: true },
-    ],
-    cardTitle: "How the classes run",
-    cardBody:
-      "Every session starts with a real task and ends with something you made: a prompt library, an automation, an assistant, a deployed app. I build it live, mistakes included. Then you build yours and I review it.",
-    howItRunsSteps: [
-      {
-        number: "01",
-        title: "A real task",
-        description:
-          "Every session starts with something you'd actually do at work or study.",
+    versus: {
+      headlinePrefix: "Two ways to learn AI. I teach the ",
+      headlineItalic: "second.",
+      lead: "Tutorials show you what a tool can do. A live class shows you how to think with it, and you build something before you leave.",
+      leftCard: {
+        label: "THE USUAL WAY",
+        title: "Tutorials and tool-hopping",
+        summary: "Watch a video · Try it once · Forget it",
+        rows: [
+          "Prompt tricks that stop working when a model updates",
+          "Videos you watch but never build from",
+          "Nobody checks your work or answers your questions",
+          "Half-finished projects and nothing to show for them",
+        ],
+      } satisfies ApproachVersusCard,
+      rightCard: {
+        label: "THE YOUVO WAY",
+        title: "Live, hands-on, reviewed",
+        summary: "Learn live · Build it · Get feedback",
+        rows: [
+          "Understand how the models work, so you can tell when they will fail",
+          "Build something real in every module, live with me",
+          "Get written feedback on what you make",
+          "Finish with a capstone and a certificate anyone can verify",
+        ],
+      } satisfies ApproachVersusCard,
+      vsLabel: "VS",
+      ctaLine: {
+        prompt: "Start with AI Essentials, or go straight to AI Mastery.",
+        coursesLinkLabel: "See the courses",
+        quizLinkLabel: "Take the 3-question quiz",
       },
-      {
-        number: "02",
-        title: "I build it live",
-        description:
-          "On screen, mistakes included, so you see how I think.",
-      },
-      {
-        number: "03",
-        title: "You build yours",
-        description: "Then I review it and send written feedback.",
-      },
-    ] satisfies ApproachHowItRunsStep[],
+    },
     facts: [
       {
         id: "fact-courses",

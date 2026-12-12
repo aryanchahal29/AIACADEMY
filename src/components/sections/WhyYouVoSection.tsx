@@ -10,11 +10,29 @@ import {
   type CourseId,
   type FactCounterItem,
 } from "@/config/academy";
+import { ApproachVersus } from "@/components/sections/ApproachVersus";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const introStyle = ACADEMY_CONFIG.approachIntroStyle;
 const isLegacyApproach = ACADEMY_CONFIG.approachStyle === "legacy";
+
+const LazyApproachIntroLegacy =
+  introStyle === "legacy"
+    ? dynamic(() =>
+        import("./ApproachIntroLegacy").then((mod) => mod.ApproachIntroLegacy)
+      )
+    : null;
+
+const LazyApproachIntroTimeline =
+  introStyle === "timeline"
+    ? dynamic(() =>
+        import("./ApproachIntroTimeline").then(
+          (mod) => mod.ApproachIntroTimeline
+        )
+      )
+    : null;
 
 const LazyApproachPersonas = isLegacyApproach
   ? dynamic(() =>
@@ -40,68 +58,6 @@ const LazyApproachPathRows = !isLegacyApproach
 
 interface WhyYouVoSectionProps {
   onHighlightCourse?: (courseId: CourseId) => void;
-}
-
-function useRevealOnScroll<T extends HTMLElement>(
-  ref: React.RefObject<T | null>,
-  options: { y?: number; delay?: number } = {}
-) {
-  const { y = 40, delay = 0 } = options;
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (reduced) return;
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.96) return;
-
-    let tween: gsap.core.Tween | null = null;
-    let failSafe: number | undefined;
-
-    const ctx = gsap.context(() => {
-      tween = gsap.from(el, {
-        y,
-        opacity: 0,
-        duration: 0.78,
-        delay,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: el,
-          start: "top 90%",
-          once: true,
-          onEnter: () => {
-            if (failSafe !== undefined) {
-              window.clearTimeout(failSafe);
-              failSafe = undefined;
-            }
-          },
-        },
-      });
-    }, el);
-
-    failSafe = window.setTimeout(() => {
-      const currentRect = el.getBoundingClientRect();
-      if (
-        currentRect.top < window.innerHeight * 0.96 &&
-        el.style.opacity === "0"
-      ) {
-        tween?.kill();
-        el.style.opacity = "1";
-        el.style.transform = "";
-      }
-    }, 1800);
-
-    return () => {
-      if (failSafe !== undefined) window.clearTimeout(failSafe);
-      ctx.revert();
-    };
-  }, [delay, ref, y]);
 }
 
 function FactCounterTile({
@@ -178,41 +134,6 @@ function FactCounterTile({
 
 export function WhyYouVoSection({ onHighlightCourse }: WhyYouVoSectionProps) {
   const { scrollTo } = useSmoothScroll();
-  const statementRef = useRef<HTMLSpanElement | null>(null);
-  const howItRunsCardRef = useRef<HTMLDivElement | null>(null);
-
-  useRevealOnScroll(howItRunsCardRef, { y: 24, delay: 0 });
-
-  useEffect(() => {
-    const el = statementRef.current;
-    if (!el) return;
-
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (reduced) return;
-
-    const words = el.querySelectorAll<HTMLSpanElement>(".scroll-word");
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        words,
-        { opacity: 0.72 },
-        {
-          opacity: 1,
-          stagger: 0.08,
-          ease: "none",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 82%",
-            end: "bottom 42%",
-            scrub: 0.6,
-          },
-        }
-      );
-    }, el);
-
-    return () => ctx.revert();
-  }, []);
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -235,11 +156,7 @@ export function WhyYouVoSection({ onHighlightCourse }: WhyYouVoSectionProps) {
     );
 
   const factGridColsClass =
-    visibleFacts.length === 1
-      ? "sm:grid-cols-1"
-      : visibleFacts.length === 2
-      ? "sm:grid-cols-2"
-      : "sm:grid-cols-3";
+    visibleFacts.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
 
   return (
     <section
@@ -254,59 +171,20 @@ export function WhyYouVoSection({ onHighlightCourse }: WhyYouVoSectionProps) {
           </span>
         </div>
 
-        {/* B1: 5/7 sticky two-column layout */}
-        <div className="mt-[var(--space-48)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-12">
-          <div className="lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
-            <h2 className="type-display-l text-[#2A2823]">
-              <span ref={statementRef}>
-                {approach.statementWords.map((word, idx) => (
-                  <span
-                    key={`${word.text}-${idx}`}
-                    className={`scroll-word mr-[0.22em] inline-block ${
-                      word.italic ? "italic" : ""
-                    }`}
-                  >
-                    {word.text}
-                  </span>
-                ))}
-              </span>
-            </h2>
-          </div>
+        {/* First half: versus comparison (default), timeline archive, or legacy intro */}
+        {introStyle === "legacy" && LazyApproachIntroLegacy ? (
+          <LazyApproachIntroLegacy />
+        ) : (
+          <>
+            {introStyle === "timeline" && LazyApproachIntroTimeline ? (
+              <LazyApproachIntroTimeline />
+            ) : (
+              <ApproachVersus />
+            )}
 
-          <div className="flex flex-col gap-[var(--space-32)] lg:col-span-7">
-            <div
-              ref={howItRunsCardRef}
-              className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] md:p-[40px]"
-            >
-              <h3 className="type-title-l text-[#0B0B0C]">
-                {approach.cardTitle}
-              </h3>
-
-              <ol className="mt-[var(--space-24)]">
-                {approach.howItRunsSteps.map((step) => (
-                  <li
-                    key={step.number}
-                    className="flex flex-col gap-[var(--space-8)] border-t border-[var(--surface-border)] py-[var(--space-20)] last:pb-0 sm:flex-row sm:items-baseline sm:gap-[var(--space-24)]"
-                  >
-                    <span className="type-number shrink-0 text-[#5B574E] sm:w-8">
-                      {step.number}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="type-title text-[#0B0B0C]">
-                        {step.title}
-                      </h4>
-                      <p className="type-body mt-[var(--space-4)] text-[#4A463F]">
-                        {step.description}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            {visibleFacts.length > 0 && (
+            {visibleFacts.length >= 2 && (
               <div
-                className={`grid grid-cols-1 divide-y divide-[var(--surface-border)] border-y border-[var(--surface-border)] sm:divide-x sm:divide-y-0 ${factGridColsClass}`}
+                className={`mt-[var(--space-64)] grid grid-cols-1 divide-y divide-[var(--surface-border)] border-y border-[var(--surface-border)] sm:divide-x sm:divide-y-0 ${factGridColsClass}`}
               >
                 {visibleFacts.map(({ fact, resolvedValue }) => (
                   <FactCounterTile
@@ -317,10 +195,10 @@ export function WhyYouVoSection({ onHighlightCourse }: WhyYouVoSectionProps) {
                 ))}
               </div>
             )}
-          </div>
-        </div>
+          </>
+        )}
 
-        {/* Restored legacy blocks or archived calm path rows */}
+        {/* Second half: untouched */}
         {isLegacyApproach ? (
           <>
             {LazyApproachPersonas ? (
