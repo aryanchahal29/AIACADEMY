@@ -10,7 +10,7 @@ export default function RefundPage() {
   return (
     <LegalPageShell eyebrow="Policy" title="Refund policy">
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           1. {ACADEMY_CONFIG.legal.refundWindowDays}-day refund window
         </h2>
         <p>
@@ -28,7 +28,7 @@ export default function RefundPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           2. Processing time
         </h2>
         <p>
@@ -39,7 +39,7 @@ export default function RefundPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           3. Cohort transfers
         </h2>
         <p>

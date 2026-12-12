@@ -10,7 +10,7 @@ export default function TermsPage() {
   return (
     <LegalPageShell eyebrow="Policy" title="Terms of enrollment">
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           1. Course access
         </h2>
         <p>
@@ -22,7 +22,7 @@ export default function TermsPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           2. Conduct
         </h2>
         <p>
@@ -33,7 +33,7 @@ export default function TermsPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-sans text-xl font-medium text-[#0B0B0C]">
+        <h2 className="type-title text-[#0B0B0C]">
           3. Questions and support
         </h2>
         <p>

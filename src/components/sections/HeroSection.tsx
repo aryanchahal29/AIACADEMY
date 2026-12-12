@@ -35,7 +35,7 @@ export function HeroSection({
           <div className="relative z-30 min-w-0 lg:col-span-5">
             {showCohortPill && (
               <div className="mb-[var(--space-24)] flex items-center">
-                <span className="youvo-mono inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/20 bg-[#141417]/90 px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
+                <span className="type-label inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/20 bg-[#141417]/90 px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
                   <span
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-[#D4FF3F]"
@@ -45,7 +45,7 @@ export function HeroSection({
               </div>
             )}
 
-            <h1 className="font-serif text-[clamp(40px,5.15vw,84px)] leading-[1.02] tracking-[-0.015em] text-[#F3EFE6]">
+            <h1 className="type-display-xl text-[#F3EFE6]">
               <span className="block">{ACADEMY_CONFIG.hero.headlineLine1}</span>
               <span className="block">
                 {ACADEMY_CONFIG.hero.headlineLine2Prefix}
@@ -55,7 +55,7 @@ export function HeroSection({
               </span>
             </h1>
 
-            <p className="youvo-prose mt-[var(--space-16)] text-[18px] leading-[1.6] text-[#C9C5BA]">
+            <p className="type-lead mt-[var(--space-16)] text-[#C9C5BA]">
               {ACADEMY_CONFIG.hero.subheadline}
             </p>
 
@@ -70,7 +70,7 @@ export function HeroSection({
                   scrollTo("#courses");
                 }}
                 wipeVariant="ink"
-                className="inline-flex min-h-12 items-center rounded-full bg-[#D4FF3F] px-4 py-3 text-[15px] font-semibold text-[#0B0B0C] xl:px-7"
+                className="type-ui-strong inline-flex min-h-12 items-center rounded-full bg-[#D4FF3F] px-4 py-3 text-[#0B0B0C] xl:px-7"
               >
                 <span>{ACADEMY_CONFIG.hero.primaryCta}</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -82,7 +82,7 @@ export function HeroSection({
                   trackEvent("intro_video_open", { location: "hero" });
                   onOpenIntro();
                 }}
-                className="group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-[#F3EFE6]/25 bg-[#0B0B0C]/65 px-4 py-3 text-[15px] font-medium text-[#F3EFE6] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4FF3F] hover:text-[#D4FF3F] xl:px-6"
+                className="type-ui-strong group inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-[#F3EFE6]/25 bg-[#0B0B0C]/65 px-4 py-3 text-[#F3EFE6] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4FF3F] hover:text-[#D4FF3F] xl:px-6"
               >
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-current/30 transition-transform group-hover:scale-110">
                   <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function HeroSection({
             </div>
 
             {showTrustRow && (
-              <p className="mt-[var(--space-24)] border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[15px] font-medium text-[#F3EFE6]">
+              <p className="type-meta-medium mt-[var(--space-24)] border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[#F3EFE6]">
                 {ACADEMY_CONFIG.hero.trustRow}
               </p>
             )}

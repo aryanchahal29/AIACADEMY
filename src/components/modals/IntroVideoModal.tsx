@@ -123,12 +123,12 @@ export function IntroVideoModal({
           >
             <div className="flex items-start justify-between gap-[var(--space-16)] border-b border-[#F3EFE6]/12 pb-[var(--space-16)]">
               <div>
-                <span className="youvo-mono text-[#D4FF3F]">
+                <span className="type-label text-[#D4FF3F]">
                   {introModal.eyebrow}
                 </span>
                 <h2
                   id="intro-modal-title"
-                  className="mt-[var(--space-4)] font-serif text-[32px] leading-tight tracking-[-0.015em]"
+                  className="type-title-l mt-[var(--space-4)]"
                 >
                   {introModal.title}
                 </h2>
@@ -160,10 +160,10 @@ export function IntroVideoModal({
                 <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#D4FF3F] text-[#0B0B0C] sm:size-14">
                   <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                 </div>
-                <p className="mt-[var(--space-16)] font-sans text-[17px] font-medium text-[#F3EFE6]">
+                <p className="type-ui-strong mt-[var(--space-16)] text-[#F3EFE6]">
                   Course walkthrough coming soon
                 </p>
-                <p className="mt-[var(--space-8)] max-w-md text-[15px] leading-[1.6] text-[#C9C5BA]">
+                <p className="type-meta mt-[var(--space-8)] max-w-md text-[#C9C5BA]">
                   {IS_DRAFT_MODE
                     ? introModal.draftHint
                     : "Here is what I cover in both live cohorts before you pick a track."}
@@ -171,7 +171,7 @@ export function IntroVideoModal({
               </div>
             )}
 
-            <ul className="mt-[var(--space-24)] space-y-[var(--space-12)] border-t border-[#F3EFE6]/12 pt-[var(--space-24)] text-[15px] text-[#C9C5BA]">
+            <ul className="type-meta mt-[var(--space-24)] space-y-[var(--space-12)] border-t border-[#F3EFE6]/12 pt-[var(--space-24)] text-[#C9C5BA]">
               {introModal.highlights.map((item) => (
                 <li key={item} className="flex items-start gap-[var(--space-12)]">
                   <span
@@ -191,7 +191,7 @@ export function IntroVideoModal({
                   onClose();
                   onExploreCourses();
                 }}
-                className="cursor-pointer rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
+                className="type-ui-strong cursor-pointer rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 {ACADEMY_CONFIG.hero.primaryCta}
               </button>

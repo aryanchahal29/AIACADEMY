@@ -55,6 +55,8 @@ export function YouVoLanding() {
   const [selectedCourse, setSelectedCourse] = useState<CourseId>("essentials");
   const [recommendedCourseId, setRecommendedCourseId] =
     useState<CourseId | null>(null);
+  const [highlightedCourseId, setHighlightedCourseId] =
+    useState<CourseId | null>(null);
   const [introOpen, setIntroOpen] = useState(false);
   const [introReady, setIntroReady] = useState(false);
 
@@ -62,6 +64,7 @@ export function YouVoLanding() {
   const lastFocusRef = useRef<HTMLElement | null>(null);
   const skipFocusRestoreRef = useRef(false);
   const wasModalOpenRef = useRef(false);
+  const highlightTimeoutRef = useRef<number | null>(null);
 
   // Fail-safe ensuring Hero Orbit always becomes visible within 1.5s
   useEffect(() => {
@@ -109,6 +112,25 @@ export function YouVoLanding() {
     setIntroOpen(true);
   }, [captureModalTrigger]);
 
+  const handleHighlightCourse = useCallback((courseId: CourseId) => {
+    if (highlightTimeoutRef.current !== null) {
+      window.clearTimeout(highlightTimeoutRef.current);
+    }
+    setHighlightedCourseId(courseId);
+    highlightTimeoutRef.current = window.setTimeout(() => {
+      setHighlightedCourseId((prev) => (prev === courseId ? null : prev));
+      highlightTimeoutRef.current = null;
+    }, 1500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <SmoothScrollProvider>
       <ThemeScrollController>
@@ -150,10 +172,11 @@ export function YouVoLanding() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-[22] bg-[#0B0B0C] opacity-0"
               />
-              <WhyYouVoSection />
+              <WhyYouVoSection onHighlightCourse={handleHighlightCourse} />
               <CoursesSection
                 onEnroll={handleOpenEnroll}
                 recommendedCourseId={recommendedCourseId}
+                highlightedCourseId={highlightedCourseId}
                 onRecommendCourse={setRecommendedCourseId}
               />
               <CurriculumSection onEnroll={handleOpenEnroll} />

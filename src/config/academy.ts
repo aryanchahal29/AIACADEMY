@@ -15,6 +15,27 @@ export const IS_DRAFT_MODE = process.env.NEXT_PUBLIC_DRAFT_MODE === "true";
 export type CourseId = "essentials" | "mastery";
 export type HeroModelVariant = "neuralCore" | "legacy";
 export type ConnectorStyle = "docks" | "legacy";
+export type MarqueeStyleVariant = "ivoryRail" | "graphite";
+export type ApproachStyleVariant = "pathRows" | "legacy";
+
+export type ToolIconKey =
+  | "brand-openai"
+  | "brand-claude"
+  | "brand-gemini"
+  | "brand-n8n"
+  | "brand-python"
+  | "terminal"
+  | "plug-zap"
+  | "database"
+  | "scan-search"
+  | "bot"
+  | "gauge"
+  | "rocket";
+
+export interface ToolMarqueeItem {
+  name: string;
+  icon: ToolIconKey;
+}
 
 export interface HeroFloatingCard {
   id: string;
@@ -38,6 +59,32 @@ export interface FactCounterItem {
   id: string;
   valueDisplay: string;
   label: string;
+}
+
+export interface ApproachHowItRunsStep {
+  number: string;
+  title: string;
+  description: string;
+}
+
+export function resolveConfigCopy(
+  value: string | null | undefined,
+  fallback?: string | null
+): string | null {
+  if (IS_DRAFT_MODE) {
+    return value && value.trim().length > 0 ? value : fallback ?? null;
+  }
+  if (!value || value.trim().length === 0) {
+    return fallback && fallback.trim().length > 0 && !/\[[^\]]+\]/.test(fallback)
+      ? fallback
+      : null;
+  }
+  if (/\[[^\]]+\]/.test(value)) {
+    return fallback && fallback.trim().length > 0 && !/\[[^\]]+\]/.test(fallback)
+      ? fallback
+      : null;
+  }
+  return value;
 }
 
 export interface CourseConfig {
@@ -82,7 +129,9 @@ export interface MethodStep {
   label: string;
   title: string;
   description: string;
+  descriptionFallback?: string;
   detail: string;
+  detailFallback?: string;
   iconName: "video" | "code" | "users" | "award";
 }
 
@@ -123,7 +172,7 @@ export const ACADEMY_CONFIG = {
     tagline: "Live AI courses, from your first prompt to a shipped product.",
     domain: "https://youvo.ai",
     contactEmail: "hello@youvo.ai",
-    whatsappUrl: "https://wa.me/910000000000", // Replace with your WhatsApp number link
+    whatsappUrl: "https://wa.me/910000000000" as string, // Replace with your WhatsApp number link
     copyrightYear: "2026",
   },
 
@@ -132,6 +181,15 @@ export const ACADEMY_CONFIG = {
 
   /** Toggle hero card connectors between "docks" and archived "legacy" ring+satellites+lines */
   connectorStyle: "docks" as ConnectorStyle,
+
+  /** Toggle hero tools marquee between "ivoryRail" and full-width "graphite" band */
+  marqueeStyle: "ivoryRail" as MarqueeStyleVariant,
+
+  /** Toggle the "What you can check before you pay" trust block in Approach */
+  showTrustStrip: false as boolean,
+
+  /** Toggle the second half of Approach between calm "pathRows" and archived "legacy" cards+panel */
+  approachStyle: "legacy" as ApproachStyleVariant,
 
   /** Toggle cohortOpen to false to switch all CTAs & enrollment form to "Join waitlist" mode */
   cohort: {
@@ -248,19 +306,19 @@ export const ACADEMY_CONFIG = {
   toolsMarquee: {
     label: "What you'll work with",
     items: [
-      "ChatGPT",
-      "Claude",
-      "Gemini",
-      "Prompt Systems",
-      "n8n Automation",
-      "Python",
-      "LLM APIs",
-      "RAG Pipelines",
-      "Vector Search",
-      "AI Agents",
-      "Evaluations",
-      "Deployment",
-    ],
+      { name: "ChatGPT", icon: "brand-openai" },
+      { name: "Claude", icon: "brand-claude" },
+      { name: "Gemini", icon: "brand-gemini" },
+      { name: "n8n", icon: "brand-n8n" },
+      { name: "Python", icon: "brand-python" },
+      { name: "Prompt systems", icon: "terminal" },
+      { name: "LLM APIs", icon: "plug-zap" },
+      { name: "RAG pipelines", icon: "database" },
+      { name: "Vector search", icon: "scan-search" },
+      { name: "AI agents", icon: "bot" },
+      { name: "Evaluations", icon: "gauge" },
+      { name: "Deployment", icon: "rocket" },
+    ] satisfies ToolMarqueeItem[],
   },
 
   approach: {
@@ -272,7 +330,7 @@ export const ACADEMY_CONFIG = {
       { text: "every", italic: false },
       { text: "month.", italic: false },
       { text: "The", italic: false },
-      { text: "thinking", italic: true },
+      { text: "thinking", italic: false },
       { text: "behind", italic: false },
       { text: "them", italic: false },
       { text: "doesn't.", italic: false },
@@ -283,20 +341,39 @@ export const ACADEMY_CONFIG = {
       { text: "models", italic: false },
       { text: "work,", italic: false },
       { text: "where", italic: false },
-      { text: "they", italic: true },
-      { text: "break,", italic: true },
+      { text: "they", italic: false },
+      { text: "break,", italic: false },
       { text: "and", italic: false },
       { text: "how", italic: false },
       { text: "to", italic: false },
       { text: "build", italic: false },
       { text: "things", italic: false },
-      { text: "you", italic: false },
-      { text: "can", italic: false },
+      { text: "you", italic: true },
+      { text: "can", italic: true },
       { text: "trust.", italic: true },
     ],
     cardTitle: "How the classes run",
     cardBody:
       "Every session starts with a real task and ends with something you made: a prompt library, an automation, an assistant, a deployed app. I build it live, mistakes included. Then you build yours and I review it.",
+    howItRunsSteps: [
+      {
+        number: "01",
+        title: "A real task",
+        description:
+          "Every session starts with something you'd actually do at work or study.",
+      },
+      {
+        number: "02",
+        title: "I build it live",
+        description:
+          "On screen, mistakes included, so you see how I think.",
+      },
+      {
+        number: "03",
+        title: "You build yours",
+        description: "Then I review it and send written feedback.",
+      },
+    ] satisfies ApproachHowItRunsStep[],
     facts: [
       {
         id: "fact-courses",
@@ -304,22 +381,22 @@ export const ACADEMY_CONFIG = {
         label: "courses, one path",
       },
       {
+        id: "fact-seats",
+        valueDisplay: "[N]",
+        label: "seats per cohort",
+      },
+      {
         id: "fact-sessions",
         valueDisplay: "[N]",
         label: "live sessions per course",
-      },
-      {
-        id: "fact-seats",
-        valueDisplay: "[N]",
-        label: "seats per cohort, so your work gets reviewed",
       },
     ] satisfies FactCounterItem[],
   },
 
   courses: {
     sectionLabel: "02 — Courses",
-    headingLine1: "Two courses.",
-    headingLine2Italic: "Start where you are.",
+    headingLine1: "Two courses. Start",
+    headingLine2Italic: "where you are.",
     subheading:
       "Never gone past ChatGPT? Start with Essentials. Comfortable with basic Python? Go straight to Mastery.",
     bridge: {
@@ -608,7 +685,11 @@ export const ACADEMY_CONFIG = {
         title: "Live sessions",
         description:
           "Every concept is built live on screen with real prompts, real API calls and real failures. Ask questions as they happen. Recordings are up within [N] hours if you miss one.",
+        descriptionFallback:
+          "Every concept is built live on screen with real prompts, real API calls and real failures. Ask questions as they happen. Recordings are up shortly after each session.",
         detail: "Live screen-shared builds + recordings within [N] hours",
+        detailFallback:
+          "Live screen-shared builds + recordings up shortly after each session",
         iconName: "video",
       },
       {

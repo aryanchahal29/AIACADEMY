@@ -12,6 +12,7 @@ interface TextRevealProps {
  * Editorial line-by-line mask reveal (translateY 100% -> 0, opacity 0 -> 1).
  * Never rotates or skews text. Progressive-enhancement safe:
  * all headlines render visible at opacity: 1 by default if JS or IO fails.
+ * Re-splits and re-measures after document.fonts.ready, font loadingdone, and resize.
  */
 export function TextReveal({
   children,
@@ -38,10 +39,14 @@ export function TextReveal({
     let cancelled = false;
     let observer: IntersectionObserver | null = null;
     let scrollListening = false;
+    let resizeListening = false;
+    let fontsListening = false;
     let failSafe = 0;
     let settleTimer = 0;
+    let resizeTimer = 0;
     let revealed = false;
     let maxLineIndex = 0;
+    let lastWidth = window.innerWidth;
 
     const heading =
       container.querySelector<HTMLElement>("h1, h2, h3, p") ?? container;
@@ -64,101 +69,54 @@ export function TextReveal({
         }
       }
       replacements.length = 0;
+      wordInnerSpans.length = 0;
     };
 
-    const onScrollCheck = () => {
-      if (container.getBoundingClientRect().top < window.innerHeight * 0.98) {
-        reveal();
-      }
-    };
+    const wrapTextNodes = (node: Node) => {
+      const childrenNodes = Array.from(node.childNodes);
+      for (const child of childrenNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const textNode = child as Text;
+          const text = textNode.textContent ?? "";
+          if (!text.trim()) continue;
 
-    const reveal = () => {
-      if (revealed) return;
-      revealed = true;
-      observer?.disconnect();
-      observer = null;
-      if (scrollListening) {
-        window.removeEventListener("scroll", onScrollCheck);
-        scrollListening = false;
-      }
-      if (failSafe) {
-        window.clearTimeout(failSafe);
-        failSafe = 0;
-      }
+          const frag = document.createDocumentFragment();
+          const parts = text.split(/(\s+)/);
+          for (const part of parts) {
+            if (!part) continue;
+            if (/^\s+$/.test(part)) {
+              frag.appendChild(document.createTextNode(part));
+            } else {
+              const mask = document.createElement("span");
+              mask.style.display = "inline-block";
+              mask.style.overflow = "hidden";
+              mask.style.verticalAlign = "top";
+              mask.style.paddingBottom = "0.14em";
+              mask.style.marginBottom = "-0.14em";
 
-      for (const span of wordInnerSpans) {
-        span.style.transform = "translate3d(0, 0, 0)";
-        span.style.opacity = "1";
-      }
-      const maxDelayMs =
-        (delay + Math.max(0, maxLineIndex) * 0.07 + 0.76) * 1000;
-      settleTimer = window.setTimeout(() => {
-        for (const span of wordInnerSpans) {
-          span.style.transition = "";
-          span.style.transform = "";
-          span.style.opacity = "1";
-        }
-        restoreOriginalNodes();
-      }, maxDelayMs);
-    };
-
-    const init = async () => {
-      try {
-        if (document.fonts?.ready) {
-          await document.fonts.ready;
-        }
-      } catch {
-        // Ignore font-loading API errors and measure with current metrics
-      }
-      if (cancelled || !container.isConnected) return;
-
-      // Re-check after fonts resolve in case the heading scrolled into view
-      if (container.getBoundingClientRect().top <= window.innerHeight * 0.96) {
-        return;
-      }
-
-      // Wrap text-node words inside overflow-hidden line masks while preserving inline <em> tags
-      const wrapTextNodes = (node: Node) => {
-        const childrenNodes = Array.from(node.childNodes);
-        for (const child of childrenNodes) {
-          if (child.nodeType === Node.TEXT_NODE) {
-            const textNode = child as Text;
-            const text = textNode.textContent ?? "";
-            if (!text.trim()) continue;
-
-            const frag = document.createDocumentFragment();
-            const parts = text.split(/(\s+)/);
-            for (const part of parts) {
-              if (!part) continue;
-              if (/^\s+$/.test(part)) {
-                frag.appendChild(document.createTextNode(part));
-              } else {
-                const mask = document.createElement("span");
-                mask.style.display = "inline-block";
-                mask.style.overflow = "hidden";
-                mask.style.verticalAlign = "top";
-                mask.style.paddingBottom = "0.14em";
-                mask.style.marginBottom = "-0.14em";
-
-                const inner = document.createElement("span");
-                inner.style.display = "inline-block";
-                inner.textContent = part;
-                wordInnerSpans.push(inner);
-                mask.appendChild(inner);
-                frag.appendChild(mask);
-              }
+              const inner = document.createElement("span");
+              inner.style.display = "inline-block";
+              inner.textContent = part;
+              wordInnerSpans.push(inner);
+              mask.appendChild(inner);
+              frag.appendChild(mask);
             }
-            const inserted = Array.from(frag.childNodes);
-            replacements.push({ parent: node, inserted, original: textNode });
-            node.replaceChild(frag, textNode);
-          } else if (child.nodeType === Node.ELEMENT_NODE) {
-            wrapTextNodes(child);
           }
+          const inserted = Array.from(frag.childNodes);
+          replacements.push({ parent: node, inserted, original: textNode });
+          node.replaceChild(frag, textNode);
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          wrapTextNodes(child);
         }
-      };
+      }
+    };
 
+    const splitAndMeasure = () => {
+      if (revealed || cancelled || !container.isConnected) return false;
+
+      restoreOriginalNodes();
       wrapTextNodes(heading);
-      if (wordInnerSpans.length === 0) return;
+      if (wordInnerSpans.length === 0) return false;
 
       // Group words into visual lines by measured Y coordinate so each line rises together
       let currentTop = Number.NEGATIVE_INFINITY;
@@ -182,6 +140,98 @@ export function TextReveal({
         span.style.transition = `transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) ${lineDelay}s, opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) ${lineDelay}s`;
       });
 
+      return true;
+    };
+
+    const cleanupListeners = () => {
+      observer?.disconnect();
+      observer = null;
+      if (scrollListening) {
+        window.removeEventListener("scroll", onScrollCheck);
+        scrollListening = false;
+      }
+      if (resizeListening) {
+        window.removeEventListener("resize", onResize);
+        resizeListening = false;
+      }
+      if (fontsListening) {
+        document.fonts?.removeEventListener?.("loadingdone", onFontsLoadingDone);
+        fontsListening = false;
+      }
+      if (failSafe) {
+        window.clearTimeout(failSafe);
+        failSafe = 0;
+      }
+      if (resizeTimer) {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = 0;
+      }
+    };
+
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      cleanupListeners();
+
+      for (const span of wordInnerSpans) {
+        span.style.transform = "translate3d(0, 0, 0)";
+        span.style.opacity = "1";
+      }
+      const maxDelayMs =
+        (delay + Math.max(0, maxLineIndex) * 0.07 + 0.76) * 1000;
+      settleTimer = window.setTimeout(() => {
+        for (const span of wordInnerSpans) {
+          span.style.transition = "";
+          span.style.transform = "";
+          span.style.opacity = "1";
+        }
+        restoreOriginalNodes();
+      }, maxDelayMs);
+    };
+
+    const onScrollCheck = () => {
+      if (container.getBoundingClientRect().top < window.innerHeight * 0.98) {
+        reveal();
+      }
+    };
+
+    const onFontsLoadingDone = () => {
+      if (revealed || cancelled || !container.isConnected) return;
+      splitAndMeasure();
+      onScrollCheck();
+    };
+
+    const onResize = () => {
+      if (revealed || cancelled || !container.isConnected) return;
+      const nextWidth = window.innerWidth;
+      if (nextWidth === lastWidth) return;
+      lastWidth = nextWidth;
+
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (revealed || cancelled || !container.isConnected) return;
+        splitAndMeasure();
+        onScrollCheck();
+      }, 100);
+    };
+
+    const init = async () => {
+      try {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+      } catch {
+        // Ignore font-loading API errors and measure with current metrics
+      }
+      if (cancelled || !container.isConnected) return;
+
+      // Re-check after fonts resolve in case the heading scrolled into view
+      if (container.getBoundingClientRect().top <= window.innerHeight * 0.96) {
+        return;
+      }
+
+      if (!splitAndMeasure()) return;
+
       observer = new IntersectionObserver(
         (entries) => {
           if (entries[0]?.isIntersecting) {
@@ -195,6 +245,14 @@ export function TextReveal({
       window.addEventListener("scroll", onScrollCheck, { passive: true });
       scrollListening = true;
 
+      window.addEventListener("resize", onResize, { passive: true });
+      resizeListening = true;
+
+      if (document.fonts?.addEventListener) {
+        document.fonts.addEventListener("loadingdone", onFontsLoadingDone);
+        fontsListening = true;
+      }
+
       // Progressive enhancement fail-safe: never leave headlines further down the page stuck hidden
       failSafe = window.setTimeout(() => {
         if (!revealed) {
@@ -207,11 +265,7 @@ export function TextReveal({
 
     return () => {
       cancelled = true;
-      observer?.disconnect();
-      if (scrollListening) {
-        window.removeEventListener("scroll", onScrollCheck);
-      }
-      window.clearTimeout(failSafe);
+      cleanupListeners();
       window.clearTimeout(settleTimer);
       restoreOriginalNodes();
     };

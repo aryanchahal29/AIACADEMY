@@ -46,9 +46,24 @@ export function SmoothScrollProvider({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const refreshTriggers = () => {
+      window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    };
+
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(refreshTriggers);
+    }
+    document.fonts?.addEventListener?.("loadingdone", refreshTriggers);
+    window.addEventListener("load", refreshTriggers);
+
     if (prefersReducedMotion) {
       ScrollTrigger.refresh();
-      return;
+      return () => {
+        document.fonts?.removeEventListener?.("loadingdone", refreshTriggers);
+        window.removeEventListener("load", refreshTriggers);
+      };
     }
 
     const lenis = new Lenis({
@@ -79,13 +94,9 @@ export function SmoothScrollProvider({
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
 
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        ScrollTrigger.refresh();
-      });
-    }
-
     return () => {
+      document.fonts?.removeEventListener?.("loadingdone", refreshTriggers);
+      window.removeEventListener("load", refreshTriggers);
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
       lenisRef.current = null;

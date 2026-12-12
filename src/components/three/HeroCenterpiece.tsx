@@ -1248,10 +1248,10 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
                   />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[15px] font-medium leading-snug text-[#F3EFE6]">
+                  <p className="type-glass-title whitespace-nowrap text-[#F3EFE6]">
                     {card.label}
                   </p>
-                  <p className="text-[15px] leading-snug text-[#C9C5BA]">
+                  <p className="type-meta-glass text-[#C9C5BA]">
                     {card.sublabel}
                   </p>
                 </div>
@@ -1279,7 +1279,7 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
         <div className="mt-[var(--space-8)] hidden justify-center md:flex">
           <div
             aria-hidden={hasInteracted}
-            className={`youvo-mono pointer-events-none rounded-full border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-8)] text-[#F3EFE6] backdrop-blur-[12px] transition-opacity duration-300 ${
+            className={`type-label pointer-events-none rounded-full border border-[#F3EFE6]/20 bg-[rgba(11,11,12,0.78)] px-[var(--space-16)] py-[var(--space-8)] text-[#F3EFE6] backdrop-blur-[12px] transition-opacity duration-300 ${
               hasInteracted ? "opacity-0" : "opacity-100"
             }`}
           >
@@ -1297,10 +1297,10 @@ export function HeroCenterpiece({ introReady = true }: HeroCenterpieceProps) {
           >
             <CardIcon name={card.iconName} />
             <div className="min-w-0">
-              <p className="text-[15px] font-medium leading-snug text-[#F3EFE6]">
+              <p className="type-ui-strong text-[#F3EFE6]">
                 {card.label}
               </p>
-              <p className="mt-1 text-[15px] leading-snug text-[#C9C5BA]">
+              <p className="type-meta-glass mt-1 text-[#C9C5BA]">
                 {card.sublabel}
               </p>
             </div>

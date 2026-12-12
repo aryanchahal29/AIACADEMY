@@ -5,7 +5,10 @@ export type TrackEventName =
   | "quiz_complete"
   | "enrollment_start"
   | "enrollment_submit"
-  | "intro_video_open";
+  | "intro_video_open"
+  | "persona_cta_click"
+  | "approach_quiz_click"
+  | "approach_whatsapp_click";
 
 export type TrackPayload = Record<string, string | number | boolean | undefined>;
 

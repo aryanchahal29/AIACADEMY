@@ -69,11 +69,11 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
-          <span className="youvo-mono text-[var(--surface-label)]">
+          <span className="type-label text-[var(--surface-label)]">
             {ACADEMY_CONFIG.curriculum.sectionLabel}
           </span>
           <div className="flex items-center gap-[var(--space-8)] overflow-hidden">
-            <span className="youvo-mono text-[var(--surface-label)]">MODULE</span>
+            <span className="type-label text-[var(--surface-label)]">MODULE</span>
             <div className="relative h-5 w-8 overflow-hidden text-right">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
@@ -86,7 +86,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                     prefersReducedMotion ? undefined : { y: -14, opacity: 0 }
                   }
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="youvo-mono block text-[#2A2823] tabular-nums"
+                  className="type-number block text-[#2A2823]"
                 >
                   {activeNumber}
                 </motion.span>
@@ -100,11 +100,19 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
           <div className="relative lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
             <div className="relative z-10">
               <TextReveal>
-                <h2 className="youvo-h2 text-[#2A2823]">
-                  {ACADEMY_CONFIG.curriculum.heading}
+                <h2 className="type-display-l text-[#2A2823]">
+                  {ACADEMY_CONFIG.curriculum.heading ===
+                  "What you'll learn, module by module." ? (
+                    <>
+                      {"What you'll learn, "}
+                      <em className="italic">module by module.</em>
+                    </>
+                  ) : (
+                    ACADEMY_CONFIG.curriculum.heading
+                  )}
                 </h2>
               </TextReveal>
-              <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
+              <p className="type-lead mt-[var(--space-20)] text-[#4A463F]">
                 {ACADEMY_CONFIG.curriculum.subheading}
               </p>
 
@@ -132,7 +140,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                       aria-controls={`panel-${tab.id}`}
                       onClick={() => handleTrackSwitch(tab.id)}
                       onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
-                      className={`relative cursor-pointer rounded-full px-3 py-[var(--space-12)] text-center text-[15px] leading-snug font-medium transition-colors sm:px-[var(--space-24)] ${
+                      className={`type-ui-strong relative cursor-pointer rounded-full px-3 py-[var(--space-12)] text-center transition-colors sm:px-[var(--space-24)] ${
                         isSelected
                           ? "text-[#F3EFE6]"
                           : "text-[#2A2823] hover:opacity-75"
@@ -166,7 +174,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                     onEnroll(activeTrack, "curriculum");
                   }}
                   wipeVariant="volt"
-                  className="inline-flex items-center rounded-full border border-[#0B0B0C] bg-transparent px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#2A2823]"
+                  className="type-ui-strong inline-flex items-center rounded-full border border-[#0B0B0C] bg-transparent px-[var(--space-24)] py-[var(--space-12)] text-[#2A2823]"
                 >
                   <span>{ctaLabel}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -235,10 +243,14 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                           className="flex w-full cursor-pointer items-start justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-150 hover:bg-[#0B0B0C]/[0.04]"
                         >
                           <div className="flex flex-col gap-[var(--space-4)] sm:flex-row sm:items-baseline sm:gap-[var(--space-24)]">
-                            <span className="youvo-mono w-24 shrink-0 text-[#5B574E]">
+                            <span className="type-number w-24 shrink-0 whitespace-nowrap text-[#5B574E]">
                               {mod.week}
                             </span>
-                            <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#2A2823] sm:text-[20px]">
+                            <span
+                              className={`${
+                                isOpen ? "type-title" : "type-title-closed"
+                              } text-[#2A2823]`}
+                            >
                               {mod.title}
                             </span>
                           </div>
@@ -287,7 +299,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                             className="overflow-hidden"
                           >
                             <div className="px-[var(--space-12)] pb-[var(--space-24)] sm:pl-[8.25rem]">
-                              <p className="youvo-prose text-[17px] leading-[1.6] text-[#4A463F]">
+                              <p className="type-body text-[#4A463F]">
                                 {mod.description}
                               </p>
 
@@ -295,7 +307,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                                 {mod.topics.map((topic) => (
                                   <li
                                     key={topic}
-                                    className="flex items-center gap-[var(--space-12)] text-[17px] text-[#2A2823]"
+                                    className="type-body flex items-center gap-[var(--space-12)] text-[#2A2823]"
                                   >
                                     <span
                                       aria-hidden="true"
@@ -318,7 +330,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                                   delay: prefersReducedMotion ? 0 : 0.08,
                                   ease: [0.22, 1, 0.36, 1],
                                 }}
-                                className="mt-[var(--space-16)] inline-block rounded-full bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[15px] font-medium text-[#D4FF3F]"
+                                className="type-meta-strong mt-[var(--space-16)] inline-block rounded-full bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]"
                               >
                                 {mod.youllMake}
                               </motion.div>

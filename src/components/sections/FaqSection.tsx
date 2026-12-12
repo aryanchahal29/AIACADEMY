@@ -28,7 +28,7 @@ export function FaqSection() {
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
-          <span className="youvo-mono text-[#5B574E]">
+          <span className="type-label text-[#5B574E]">
             {ACADEMY_CONFIG.faq.sectionLabel}
           </span>
         </div>
@@ -37,11 +37,19 @@ export function FaqSection() {
         <div className="mt-[var(--space-48)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-12 lg:gap-[var(--space-32)]">
           <div className="lg:sticky lg:top-[120px] lg:col-span-5 lg:self-start">
             <TextReveal>
-              <h2 className="youvo-h2 text-[#0B0B0C]">
-                {ACADEMY_CONFIG.faq.heading}
+              <h2 className="type-display-l text-[#0B0B0C]">
+                {ACADEMY_CONFIG.faq.heading ===
+                "Straight answers before you join." ? (
+                  <>
+                    Straight answers{" "}
+                    <em className="italic">before you join.</em>
+                  </>
+                ) : (
+                  ACADEMY_CONFIG.faq.heading
+                )}
               </h2>
             </TextReveal>
-            <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
+            <p className="type-lead mt-[var(--space-20)] text-[#4A463F]">
               {ACADEMY_CONFIG.faq.subheading}
             </p>
           </div>
@@ -63,7 +71,7 @@ export function FaqSection() {
                       onClick={() => setOpenId(isOpen ? "" : item.id)}
                       className="group flex w-full cursor-pointer items-center justify-between gap-[var(--space-16)] rounded-[12px] px-[var(--space-12)] py-[var(--space-24)] text-left transition-colors duration-200 hover:bg-[#0B0B0C]/[0.04]"
                     >
-                      <span className="font-sans text-[18px] font-medium tracking-[-0.01em] text-[#0B0B0C] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:translate-x-1 sm:text-[20px]">
+                      <span className="type-title text-[#0B0B0C] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:translate-x-1">
                         {item.question}
                       </span>
                       <span
@@ -118,7 +126,7 @@ export function FaqSection() {
                         }}
                         className="overflow-hidden"
                       >
-                        <p className="youvo-prose px-[var(--space-12)] pb-[var(--space-24)] pr-[var(--space-32)] text-[17px] leading-[1.6] text-[#2A2823]">
+                        <p className="type-body px-[var(--space-12)] pb-[var(--space-24)] pr-[var(--space-32)] text-[#2A2823]">
                           {item.answer}
                         </p>
                       </motion.div>

@@ -122,12 +122,12 @@ export function EnrollmentModal({
           >
             <div className="mb-[var(--space-24)] flex items-start justify-between gap-[var(--space-16)] border-b border-[#F3EFE6]/12 pb-[var(--space-16)]">
               <div>
-                <span className="youvo-mono text-[#D4FF3F]">
+                <span className="type-label text-[#D4FF3F]">
                   {ACADEMY_CONFIG.brand.fullName}
                 </span>
                 <h2
                   id="enroll-modal-title"
-                  className="mt-[var(--space-4)] font-serif text-[32px] leading-tight tracking-[-0.015em]"
+                  className="type-title-l mt-[var(--space-4)]"
                 >
                   {isOpen ? "Enroll in the next cohort" : "Join the waitlist"}
                 </h2>

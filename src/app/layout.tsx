@@ -1,27 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { ACADEMY_CONFIG } from "@/config/academy";
+import { getRootTypographyProps } from "@/config/typography";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  weight: "400",
-  style: ["normal", "italic"],
-  subsets: ["latin"],
-  display: "swap",
-});
+const { displayFont, htmlClassName } = getRootTypographyProps();
 
 export const viewport: Viewport = {
   themeColor: [
@@ -55,13 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased`}
+      data-display-font={displayFont}
+      className={htmlClassName}
     >
       <body className="relative min-h-screen font-sans selection:bg-[#D4FF3F] selection:text-[#0B0B0C]">
         {/* Skip to main content for keyboard and screen-reader users */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[120] focus:rounded-full focus:bg-[#D4FF3F] focus:px-5 focus:py-2.5 focus:text-[15px] focus:font-medium focus:text-[#0B0B0C] focus:outline-[#0B0B0C]"
+          className="type-ui-strong sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[120] focus:rounded-full focus:bg-[#D4FF3F] focus:px-5 focus:py-2.5 focus:text-[#0B0B0C] focus:outline-[#0B0B0C]"
         >
           Skip to main content
         </a>

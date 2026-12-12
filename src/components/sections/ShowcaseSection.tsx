@@ -21,20 +21,32 @@ export function ShowcaseSection() {
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
-          <span className="youvo-mono text-[#5B574E]">
+          <span className="type-label text-[#5B574E]">
             {hasRealStudents ? "06 — Student work" : showcase.sectionLabel}
           </span>
         </div>
 
         <div className="mt-[var(--space-48)]">
           <TextReveal>
-            <h2 className="youvo-h2 text-[#0B0B0C]">
-              {hasRealStudents
-                ? showcase.studentHeading
-                : showcase.exampleHeading}
+            <h2 className="type-display-l text-[#0B0B0C]">
+              {hasRealStudents ? (
+                showcase.studentHeading === "Student work." ? (
+                  <>
+                    Student <em className="italic">work.</em>
+                  </>
+                ) : (
+                  showcase.studentHeading
+                )
+              ) : showcase.exampleHeading === "What you'll build." ? (
+                <>
+                  What you&apos;ll <em className="italic">build.</em>
+                </>
+              ) : (
+                showcase.exampleHeading
+              )}
             </h2>
           </TextReveal>
-          <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
+          <p className="type-lead mt-[var(--space-20)] text-[#4A463F]">
             {hasRealStudents
               ? showcase.studentSubheading
               : showcase.exampleSubheading}
@@ -59,7 +71,7 @@ export function ShowcaseSection() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-[var(--space-12)]">
-                        <span className="youvo-mono text-[#5B574E]">
+                        <span className="type-label text-[#5B574E]">
                           {item.courseLabel}
                         </span>
                         {item.projectUrl && (
@@ -86,19 +98,19 @@ export function ShowcaseSection() {
                         </div>
                       )}
 
-                      <h3 className="youvo-h3-sans mt-[var(--space-24)] text-[#0B0B0C]">
+                      <h3 className="type-title-l mt-[var(--space-24)] text-[#0B0B0C]">
                         {item.title}
                       </h3>
-                      <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#2A2823]">
+                      <p className="type-body mt-[var(--space-16)] text-[#2A2823]">
                         {item.summary}
                       </p>
                     </div>
 
                     <blockquote className="mt-[var(--space-32)] border-t border-[var(--surface-border)] pt-[var(--space-24)]">
-                      <p className="text-[17px] italic leading-[1.6] text-[#2A2823]">
+                      <p className="type-body text-[#2A2823]">
                         &ldquo;{item.quote}&rdquo;
                       </p>
-                      <footer className="mt-[var(--space-8)] text-[15px] font-medium text-[#4A463F]">
+                      <footer className="type-meta-medium mt-[var(--space-8)] text-[#4A463F]">
                         {item.studentName} · {item.studentRole}
                       </footer>
                     </blockquote>
@@ -122,36 +134,36 @@ export function ShowcaseSection() {
                     className={`${spanClass} flex h-full flex-col justify-between rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]`}
                   >
                     <div>
-                      <span className="youvo-mono text-[#5B574E]">
+                      <span className="type-label text-[#5B574E]">
                         {project.courseLabel}
                       </span>
 
-                      <h3 className="youvo-h3-sans mt-[var(--space-24)] text-[#0B0B0C]">
+                      <h3 className="type-title-l mt-[var(--space-24)] text-[#0B0B0C]">
                         {project.title}
                       </h3>
 
-                      <dl className="mt-[var(--space-32)] space-y-[var(--space-16)] border-t border-[var(--surface-border)] pt-[var(--space-24)] text-[17px]">
+                      <dl className="mt-[var(--space-32)] space-y-[var(--space-16)] border-t border-[var(--surface-border)] pt-[var(--space-24)]">
                         <div>
-                          <dt className="text-[15px] font-semibold text-[#0B0B0C]">
+                          <dt className="type-label text-[#0B0B0C]">
                             The problem
                           </dt>
-                          <dd className="mt-[var(--space-4)] leading-[1.6] text-[#2A2823]">
+                          <dd className="type-body mt-[var(--space-4)] text-[#2A2823]">
                             {project.problem}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[15px] font-semibold text-[#0B0B0C]">
+                          <dt className="type-label text-[#0B0B0C]">
                             The tools
                           </dt>
-                          <dd className="mt-[var(--space-4)] leading-[1.6] text-[#4A463F]">
+                          <dd className="type-body mt-[var(--space-4)] text-[#4A463F]">
                             {project.tools}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[15px] font-semibold text-[#0B0B0C]">
+                          <dt className="type-label text-[#0B0B0C]">
                             What you learn
                           </dt>
-                          <dd className="mt-[var(--space-4)] leading-[1.6] text-[#2A2823]">
+                          <dd className="type-body mt-[var(--space-4)] text-[#2A2823]">
                             {project.whatYouLearn}
                           </dd>
                         </div>
@@ -169,8 +181,8 @@ export function ShowcaseSection() {
                           />
                         </div>
                       ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] px-[var(--space-16)] py-[var(--space-16)] text-[15px] text-[#4A463F] sm:px-[var(--space-24)]">
-                          <span className="flex items-center gap-[var(--space-8)] font-medium text-[#2A2823]">
+                        <div className="type-meta-medium flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--surface-border)] bg-[var(--surface-card-elevated)] px-[var(--space-16)] py-[var(--space-16)] text-[#4A463F] sm:px-[var(--space-24)]">
+                          <span className="type-label flex items-center gap-[var(--space-8)] text-[#2A2823]">
                             <Layers
                               className="h-4 w-4 text-[#0B0B0C]"
                               aria-hidden="true"

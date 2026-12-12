@@ -29,12 +29,12 @@ export function MobileEnrollBar({
     >
       <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium text-[#F3EFE6]">
+          <p className="type-meta-medium truncate text-[#F3EFE6]">
             {ACADEMY_CONFIG.cohort.isOpen
               ? "Two live courses · Cohort open"
               : "Cohort closed · Next dates soon"}
           </p>
-          <p className="truncate text-[15px] text-[#C9C5BA]">
+          <p className="type-meta truncate text-[#C9C5BA]">
             Essentials & Mastery
           </p>
         </div>
@@ -49,7 +49,7 @@ export function MobileEnrollBar({
             });
             onEnroll(targetCourseId, "mobile_sticky_bar");
           }}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#D4FF3F] px-5 py-2.5 text-[15px] font-semibold text-[#0B0B0C]"
+          className="type-ui-strong inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#D4FF3F] px-5 py-2.5 text-[#0B0B0C]"
         >
           <span>{ctaLabel}</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

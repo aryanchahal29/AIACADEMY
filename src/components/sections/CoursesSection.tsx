@@ -35,6 +35,7 @@ gsap.registerPlugin(ScrollTrigger);
 interface CoursesSectionProps {
   onEnroll: (courseId: CourseId, source?: string) => void;
   recommendedCourseId?: CourseId | null;
+  highlightedCourseId?: CourseId | null;
   onRecommendCourse?: (courseId: CourseId | null) => void;
 }
 
@@ -90,7 +91,7 @@ function CohortCountdown({ startIso }: { startIso: string | null }) {
   if (!label) return null;
 
   return (
-    <span className="youvo-mono inline-flex items-center rounded-full border border-current/20 px-[var(--space-12)] py-[var(--space-4)] text-[13px] tabular-nums">
+    <span className="type-number inline-flex items-center rounded-full border border-current/20 px-[var(--space-12)] py-[var(--space-4)]">
       {label}
     </span>
   );
@@ -156,7 +157,7 @@ function SeatsLeftBar({
 
   return (
     <div className="mt-[var(--space-16)]">
-      <div className="flex items-center justify-between text-[15px] font-medium">
+      <div className="type-meta-medium flex items-center justify-between">
         <span className={isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"}>
           {safeLeft} of {totalSeats} seats left
         </span>
@@ -184,12 +185,14 @@ function TiltCourseCard({
   variant,
   index,
   isRecommended,
+  isHighlighted = false,
   onEnroll,
 }: {
   course: CourseConfig;
   variant: "light" | "dark";
   index: number;
   isRecommended: boolean;
+  isHighlighted?: boolean;
   onEnroll: (courseId: CourseId, source?: string) => void;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
@@ -435,7 +438,9 @@ function TiltCourseCard({
     ? course.ctaLabel
     : ACADEMY_CONFIG.nav.waitlistLabel;
 
-  const recommendedRingClass = isRecommended
+  const showHighlightRing = isRecommended || isHighlighted;
+
+  const recommendedRingClass = showHighlightRing
     ? isDark
       ? "ring-2 ring-[#D4FF3F] shadow-[0_0_0_4px_rgba(212,255,63,0.16),0_22px_48px_rgba(0,0,0,0.45)]"
       : "ring-2 ring-[#D4FF3F] shadow-[0_0_0_4px_rgba(212,255,63,0.28),0_20px_44px_rgba(11,11,12,0.08)]"
@@ -443,12 +448,12 @@ function TiltCourseCard({
 
   const cardSurfaceClass = isDark
     ? `border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6] ${
-        !isRecommended
+        !showHighlightRing
           ? "[@media(hover:hover)]:hover:shadow-[0_22px_48px_rgba(0,0,0,0.45)]"
           : ""
       }`
     : `border-[#0B0B0C]/16 bg-[#FAF7F0] text-[#2A2823] ${
-        !isRecommended
+        !showHighlightRing
           ? "[@media(hover:hover)]:hover:shadow-[0_20px_44px_rgba(11,11,12,0.08)]"
           : ""
       }`;
@@ -488,20 +493,20 @@ function TiltCourseCard({
           >
             <div className="flex flex-wrap items-center gap-[var(--space-8)]">
               <span
-                className={`youvo-mono ${
+                className={`type-label ${
                   isDark ? "text-[#B5B1A6]" : "text-[#5B574E]"
                 }`}
               >
                 {course.number} {course.badge}
               </span>
               {isRecommended && (
-                <span className="youvo-mono rounded-full bg-[#D4FF3F] px-[var(--space-12)] py-[2px] text-[#0B0B0C]">
+                <span className="type-label rounded-full bg-[#D4FF3F] px-[var(--space-12)] py-[2px] text-[#0B0B0C]">
                   Recommended
                 </span>
               )}
             </div>
             <span
-              className={`text-[15px] font-medium ${
+              className={`type-meta-medium ${
                 isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
               }`}
             >
@@ -516,7 +521,7 @@ function TiltCourseCard({
             className="mt-[var(--space-24)]"
           >
             <h3
-              className={`youvo-h3-serif ${
+              className={`type-display-m ${
                 isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
               }`}
             >
@@ -526,7 +531,7 @@ function TiltCourseCard({
 
           {/* Tagline */}
           <p
-            className={`mt-[var(--space-16)] text-[17px] leading-[1.6] ${
+            className={`type-lead mt-[var(--space-16)] ${
               isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
             }`}
           >
@@ -535,10 +540,10 @@ function TiltCourseCard({
 
           {/* Outcomes & Audience */}
           <div className="mt-[var(--space-32)] space-y-[var(--space-16)] border-y border-current/14 py-[var(--space-24)]">
-            <p className="text-[17px] leading-[1.6]">{course.audience}</p>
+            <p className="type-body">{course.audience}</p>
             {course.notForYouNote && (
               <p
-                className={`text-[15px] font-medium ${
+                className={`type-meta-medium ${
                   isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
                 }`}
               >
@@ -546,7 +551,7 @@ function TiltCourseCard({
               </p>
             )}
             {course.prerequisite && (
-              <p className="rounded-[var(--radius-panel)] border border-[#D4FF3F]/30 bg-[#141418] px-[var(--space-16)] py-[var(--space-12)] text-[15px] text-[#D4FF3F]">
+              <p className="type-meta rounded-[var(--radius-panel)] border border-[#D4FF3F]/30 bg-[#141418] px-[var(--space-16)] py-[var(--space-12)] text-[#D4FF3F]">
                 Prerequisite: {course.prerequisite}
               </p>
             )}
@@ -555,7 +560,7 @@ function TiltCourseCard({
               {course.outcomes.map((outcome) => (
                 <li
                   key={outcome}
-                  className="flex items-start gap-[var(--space-12)] text-[17px] leading-[1.55]"
+                  className="type-body flex items-start gap-[var(--space-12)]"
                 >
                   <span
                     className={`mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
@@ -590,7 +595,7 @@ function TiltCourseCard({
             >
               <div className="flex flex-wrap items-center gap-[var(--space-12)]">
                 <span
-                  className={`font-serif text-[32px] leading-none tracking-[-0.015em] ${
+                  className={`type-price ${
                     isDark ? "text-[#F3EFE6]" : "text-[#0B0B0C]"
                   }`}
                 >
@@ -599,7 +604,7 @@ function TiltCourseCard({
                 <CohortCountdown startIso={course.cohortStartIso} />
               </div>
               <p
-                className={`mt-[var(--space-8)] text-[15px] font-medium ${
+                className={`type-meta-medium mt-[var(--space-8)] ${
                   isDark ? "text-[#D4FF3F]" : "text-[#2A2823]"
                 }`}
               >
@@ -621,7 +626,7 @@ function TiltCourseCard({
                   onEnroll(course.id, "course_card");
                 }}
                 wipeVariant={isDark ? "ink" : "volt"}
-                className={`inline-flex items-center rounded-full px-[var(--space-24)] py-[var(--space-16)] text-[15px] font-semibold transition-colors ${
+                className={`type-ui-strong inline-flex items-center rounded-full px-[var(--space-24)] py-[var(--space-16)] transition-colors ${
                   isDark
                     ? "bg-[#D4FF3F] text-[#0B0B0C]"
                     : "bg-[#0B0B0C] text-[#F3EFE6]"
@@ -640,7 +645,7 @@ function TiltCourseCard({
           />
 
           <div
-            className={`mt-[var(--space-16)] space-y-[var(--space-4)] text-[15px] ${
+            className={`type-meta mt-[var(--space-16)] space-y-[var(--space-4)] ${
               isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
             }`}
           >
@@ -750,17 +755,20 @@ function CourseSelectorWidget({
     : ACADEMY_CONFIG.nav.waitlistLabel;
 
   return (
-    <div className="mt-[var(--space-56)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] motion-reduce:transition-none motion-reduce:transform-none md:p-[40px]">
+    <div
+      id="course-selector-quiz"
+      className="mt-[var(--space-56)] rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/95 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] motion-reduce:transition-none motion-reduce:transform-none md:p-[40px]"
+    >
       <div className="flex flex-wrap items-start justify-between gap-[var(--space-16)] border-b border-[var(--surface-border)] pb-[var(--space-24)]">
         <div className="flex items-start gap-[var(--space-16)]">
           <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B0B0C] text-[#D4FF3F]">
             <Compass className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h3 className="youvo-h3-sans text-[#2A2823]">
+            <h3 className="type-title-l text-[#2A2823]">
               {ACADEMY_CONFIG.courses.selector.title}
             </h3>
-            <p className="mt-[var(--space-8)] text-[17px] text-[#4A463F]">
+            <p className="type-body mt-[var(--space-8)] text-[#4A463F]">
               {ACADEMY_CONFIG.courses.selector.subtitle}
             </p>
           </div>
@@ -770,7 +778,7 @@ function CourseSelectorWidget({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[var(--surface-border)] px-[var(--space-16)] py-[var(--space-8)] text-[15px] font-medium text-[#2A2823] transition-colors hover:bg-[#0B0B0C] hover:text-[#F3EFE6]"
+            className="type-ui-strong inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[var(--surface-border)] px-[var(--space-16)] py-[var(--space-8)] text-[#2A2823] transition-colors hover:bg-[#0B0B0C] hover:text-[#F3EFE6]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reset
@@ -781,7 +789,7 @@ function CourseSelectorWidget({
       <div className="mt-[var(--space-32)] grid grid-cols-1 gap-[var(--space-24)] lg:grid-cols-3">
         {/* Q1 */}
         <fieldset className="space-y-[var(--space-12)]">
-          <legend className="text-[15px] font-semibold text-[#2A2823]">
+          <legend className="type-label text-[#2A2823]">
             1. Comfort with code
           </legend>
           <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
@@ -807,7 +815,7 @@ function CourseSelectorWidget({
                 }
                 aria-pressed={coding === opt.id}
                 onClick={() => setCoding(opt.id as CodingLevel)}
-                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
+                className={`type-ui cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left transition-colors ${
                   coding === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
                     : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
@@ -821,7 +829,7 @@ function CourseSelectorWidget({
 
         {/* Q2 */}
         <fieldset className="space-y-[var(--space-12)]">
-          <legend className="text-[15px] font-semibold text-[#2A2823]">
+          <legend className="type-label text-[#2A2823]">
             2. What you want to build
           </legend>
           <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
@@ -850,7 +858,7 @@ function CourseSelectorWidget({
                 }
                 aria-pressed={goal === opt.id}
                 onClick={() => setGoal(opt.id as GoalType)}
-                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
+                className={`type-ui cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left transition-colors ${
                   goal === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
                     : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
@@ -864,7 +872,7 @@ function CourseSelectorWidget({
 
         {/* Q3 */}
         <fieldset className="space-y-[var(--space-12)]">
-          <legend className="text-[15px] font-semibold text-[#2A2823]">
+          <legend className="type-label text-[#2A2823]">
             3. Weekly study time
           </legend>
           <div className="flex flex-col gap-[var(--space-8)] pt-[var(--space-4)]">
@@ -889,7 +897,7 @@ function CourseSelectorWidget({
                 }
                 aria-pressed={hours === opt.id}
                 onClick={() => setHours(opt.id as WeeklyHours)}
-                className={`cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left text-[15px] font-medium transition-colors ${
+                className={`type-ui cursor-pointer rounded-[var(--radius-panel)] border px-[var(--space-16)] py-[var(--space-12)] text-left transition-colors ${
                   hours === opt.id
                     ? "border-[#0B0B0C] bg-[#0B0B0C] text-[#F3EFE6]"
                     : "border-[var(--surface-border)] bg-[var(--surface-card-elevated)] text-[#2A2823] hover:border-[#0B0B0C]/45"
@@ -926,13 +934,13 @@ function CourseSelectorWidget({
           className="theme-dark mt-[var(--space-32)] flex flex-col items-start justify-between gap-[var(--space-24)] rounded-[var(--radius-panel)] border border-[#0B0B0C] bg-[#0B0B0C] p-[var(--space-24)] text-[#F3EFE6] sm:flex-row sm:items-center md:p-[var(--space-32)]"
         >
           <div className="max-w-xl">
-            <p className="youvo-mono text-[#D4FF3F] uppercase">
+            <p className="type-label text-[#D4FF3F]">
               Recommended track
             </p>
-            <h4 className="mt-[var(--space-8)] font-serif text-[32px] leading-tight tracking-[-0.015em] text-[#F3EFE6]">
+            <h4 className="type-title-l mt-[var(--space-8)] text-[#F3EFE6]">
               {recommendation.title}
             </h4>
-            <p className="mt-[var(--space-8)] text-[17px] leading-[1.6] text-[#C9C5BA]">
+            <p className="type-body mt-[var(--space-8)] text-[#C9C5BA]">
               {recommendation.reason}
             </p>
           </div>
@@ -948,7 +956,7 @@ function CourseSelectorWidget({
                 onEnroll(recommendation.courseId, "quiz_result");
               }}
               wipeVariant="ink"
-              className="inline-flex shrink-0 items-center rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[15px] font-semibold text-[#0B0B0C]"
+              className="type-ui-strong inline-flex shrink-0 items-center rounded-full bg-[#D4FF3F] px-[var(--space-24)] py-[var(--space-12)] text-[#0B0B0C]"
             >
               <span>{ctaLabel}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -959,7 +967,7 @@ function CourseSelectorWidget({
               onClick={() =>
                 scrollTo(`#course-card-${recommendation.courseId}`)
               }
-              className="inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+              className="type-ui inline-flex cursor-pointer items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
             >
               <ArrowUp className="h-4 w-4" aria-hidden="true" />
               <span>View highlighted card</span>
@@ -969,7 +977,7 @@ function CourseSelectorWidget({
               href={ACADEMY_CONFIG.brand.whatsappUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+              className="type-ui inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>Ask me directly</span>
@@ -978,14 +986,14 @@ function CourseSelectorWidget({
         </motion.div>
       ) : (
         <div className="mt-[var(--space-24)] flex flex-wrap items-center justify-between gap-[var(--space-12)]">
-          <p className="text-[15px] text-[#4A463F]">
+          <p className="type-meta text-[#4A463F]">
             Pick all three options to see your recommended starting course.
           </p>
           <a
             href={ACADEMY_CONFIG.brand.whatsappUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#2A2823] underline underline-offset-4 hover:opacity-75"
+            className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#2A2823] underline underline-offset-4 hover:opacity-75"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
             <span>Ask me directly on WhatsApp</span>
@@ -1017,6 +1025,7 @@ function progressToPathStage(p: number): PathStage {
 export function CoursesSection({
   onEnroll,
   recommendedCourseId: externalRecommended,
+  highlightedCourseId = null,
   onRecommendCourse,
 }: CoursesSectionProps) {
   const pathCardRef = useRef<HTMLDivElement | null>(null);
@@ -1097,21 +1106,21 @@ export function CoursesSection({
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
-          <span className="youvo-mono text-[var(--surface-label)]">
+          <span className="type-label text-[var(--surface-label)]">
             {ACADEMY_CONFIG.courses.sectionLabel}
           </span>
         </div>
 
         <div className="mt-[var(--space-48)]">
           <TextReveal>
-            <h2 className="youvo-h2 text-[#2A2823]">
+            <h2 className="type-display-l text-[#2A2823]">
               {ACADEMY_CONFIG.courses.headingLine1}{" "}
               <em className="italic">
                 {ACADEMY_CONFIG.courses.headingLine2Italic}
               </em>
             </h2>
           </TextReveal>
-          <p className="youvo-prose mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#4A463F]">
+          <p className="type-lead mt-[var(--space-20)] text-[#4A463F]">
             {ACADEMY_CONFIG.courses.subheading}
           </p>
         </div>
@@ -1124,10 +1133,10 @@ export function CoursesSection({
           >
             <div className="flex flex-col items-start justify-between gap-[var(--space-24)] md:flex-row md:items-center">
               <div className="max-w-2xl">
-                <h3 className="youvo-h3-sans text-[#0B0B0C]">
+                <h3 className="type-title-l text-[#0B0B0C]">
                   {ACADEMY_CONFIG.courses.bridge.title}
                 </h3>
-                <p className="mt-[var(--space-16)] text-[17px] leading-[1.6] text-[#2A2823]">
+                <p className="type-body mt-[var(--space-16)] text-[#2A2823]">
                   {ACADEMY_CONFIG.courses.bridge.description}
                 </p>
               </div>
@@ -1165,7 +1174,7 @@ export function CoursesSection({
 
             {/* Desktop Horizontal Stepper */}
             <div className="mt-[var(--space-32)] hidden md:block">
-              <div className="mb-[var(--space-16)] flex items-center justify-between text-[15px] font-semibold text-[#0B0B0C]">
+              <div className="type-label mb-[var(--space-16)] flex items-center justify-between text-[#0B0B0C]">
                 <span>01 AI Essentials</span>
                 <span>02 AI Mastery</span>
               </div>
@@ -1196,8 +1205,8 @@ export function CoursesSection({
 
                     const labelClass =
                       isReached || isCurrent
-                        ? "font-semibold text-[#0B0B0C]"
-                        : "font-medium text-[#2A2823]";
+                        ? "type-ui-strong text-[#0B0B0C]"
+                        : "type-ui text-[#2A2823]";
 
                     return (
                       <li
@@ -1209,7 +1218,7 @@ export function CoursesSection({
                           className={`h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
                         />
                         <span
-                          className={`mt-[var(--space-12)] font-sans text-[16px] leading-[1.35] transition-colors duration-200 ${labelClass}`}
+                          className={`mt-[var(--space-12)] transition-colors duration-200 ${labelClass}`}
                         >
                           {label}
                         </span>
@@ -1222,7 +1231,7 @@ export function CoursesSection({
 
             {/* Mobile Vertical Stepper */}
             <div className="mt-[var(--space-32)] md:hidden">
-              <div className="mb-[var(--space-16)] flex items-center justify-between text-[15px] font-semibold text-[#0B0B0C]">
+              <div className="type-label mb-[var(--space-16)] flex items-center justify-between text-[#0B0B0C]">
                 <span>01 AI Essentials</span>
                 <span>02 AI Mastery</span>
               </div>
@@ -1253,8 +1262,8 @@ export function CoursesSection({
 
                     const labelClass =
                       isReached || isCurrent
-                        ? "font-semibold text-[#0B0B0C]"
-                        : "font-medium text-[#2A2823]";
+                        ? "type-ui-strong text-[#0B0B0C]"
+                        : "type-ui text-[#2A2823]";
 
                     return (
                       <li
@@ -1266,7 +1275,7 @@ export function CoursesSection({
                           className={`absolute -left-[28px] top-[5px] z-10 h-[14px] w-[14px] rounded-full transition-colors duration-200 ${nodeClass}`}
                         />
                         <span
-                          className={`font-sans text-[16px] leading-[1.4] transition-colors duration-200 ${labelClass}`}
+                          className={`transition-colors duration-200 ${labelClass}`}
                         >
                           {label}
                         </span>
@@ -1286,6 +1295,7 @@ export function CoursesSection({
                 variant="light"
                 index={0}
                 isRecommended={recommendedCourseId === essentials.id}
+                isHighlighted={highlightedCourseId === essentials.id}
                 onEnroll={onEnroll}
               />
             </div>
@@ -1296,6 +1306,7 @@ export function CoursesSection({
                 variant="dark"
                 index={1}
                 isRecommended={recommendedCourseId === mastery.id}
+                isHighlighted={highlightedCourseId === mastery.id}
                 onEnroll={onEnroll}
               />
             </div>

@@ -99,19 +99,19 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
 
       <div className="youvo-container relative z-30 text-center">
         <div className="mb-[var(--space-32)] flex justify-center sm:mb-[var(--space-48)]">
-          <span className="youvo-mono inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
+          <span className="type-label inline-block rounded-full border border-[#F3EFE6]/18 bg-[#0B0B0C] px-[var(--space-16)] py-[var(--space-8)] text-[#D4FF3F]">
             {ACADEMY_CONFIG.finalCta.eyebrow}
           </span>
         </div>
 
         <TextReveal>
-          <h2 className="font-serif text-[clamp(48px,9vw,124px)] leading-none tracking-[-0.015em] text-[#F3EFE6]">
+          <h2 className="type-display-l mx-auto text-[#F3EFE6]">
             {ACADEMY_CONFIG.finalCta.headlineStart}
             <em className="italic">{ACADEMY_CONFIG.finalCta.headlineItalic}</em>
           </h2>
         </TextReveal>
 
-        <p className="youvo-prose mx-auto mt-[var(--space-20)] text-[18px] leading-[1.6] text-[#C9C5BA]">
+        <p className="type-lead mx-auto mt-[var(--space-20)] text-[#C9C5BA]">
           {ACADEMY_CONFIG.finalCta.subline}
         </p>
 
@@ -126,7 +126,7 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
               onEnroll("essentials", "final_cta");
             }}
             wipeVariant="ink"
-            className="inline-flex items-center rounded-full bg-[#D4FF3F] px-[var(--space-32)] py-[var(--space-16)] text-[15px] font-semibold text-[#0B0B0C]"
+            className="type-ui-strong inline-flex items-center rounded-full bg-[#D4FF3F] px-[var(--space-32)] py-[var(--space-16)] text-[#0B0B0C]"
           >
             <span>{verb} — AI Essentials</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -142,14 +142,14 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
               onEnroll("mastery", "final_cta");
             }}
             wipeVariant="volt"
-            className="inline-flex items-center rounded-full border border-[#F3EFE6]/30 bg-[#0B0B0C]/90 px-[var(--space-32)] py-[var(--space-16)] text-[15px] font-semibold text-[#F3EFE6]"
+            className="type-ui-strong inline-flex items-center rounded-full border border-[#F3EFE6]/30 bg-[#0B0B0C]/90 px-[var(--space-32)] py-[var(--space-16)] text-[#F3EFE6]"
           >
             <span>{verb} — AI Mastery</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </MagneticButton>
         </div>
 
-        <p className="mt-[var(--space-24)] text-[15px] font-medium text-[#B5B1A6]">
+        <p className="type-meta-medium mt-[var(--space-24)] text-[#B5B1A6]">
           {ACADEMY_CONFIG.finalCta.reassurance}
         </p>
 
@@ -165,7 +165,7 @@ export function FinalCtaSection({ onEnroll }: FinalCtaSectionProps) {
                 });
                 scrollTo(ACADEMY_CONFIG.cohort.freeIntroSession.href);
               }}
-              className="cursor-pointer text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/35 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+              className="type-ui cursor-pointer text-[#F3EFE6] underline decoration-[#F3EFE6]/35 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
             >
               {ACADEMY_CONFIG.cohort.freeIntroSession.label}
             </a>

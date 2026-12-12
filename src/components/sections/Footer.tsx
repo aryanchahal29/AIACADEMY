@@ -68,21 +68,21 @@ export function Footer() {
           {/* Brand Column */}
           <div className="md:col-span-5">
             <div className="flex items-baseline gap-[var(--space-12)]">
-              <span className="font-serif text-[32px] leading-none tracking-[-0.015em]">
+              <span className="type-title-l">
                 {ACADEMY_CONFIG.brand.name}
               </span>
-              <span className="youvo-mono text-[#D4FF3F]">
+              <span className="type-label text-[#D4FF3F]">
                 {ACADEMY_CONFIG.brand.subname}
               </span>
             </div>
-            <p className="mt-[var(--space-16)] max-w-sm text-[17px] leading-[1.6] text-[#C9C5BA]">
+            <p className="type-body mt-[var(--space-16)] max-w-sm text-[#C9C5BA]">
               {ACADEMY_CONFIG.brand.tagline}
             </p>
 
             <div className="mt-[var(--space-24)] flex flex-col items-start gap-[var(--space-12)]">
               <a
                 href={`mailto:${ACADEMY_CONFIG.brand.contactEmail}`}
-                className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+                className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
               >
                 <Mail className="h-4 w-4 text-[#D4FF3F]" aria-hidden="true" />
                 <span>{ACADEMY_CONFIG.brand.contactEmail}</span>
@@ -92,7 +92,7 @@ export function Footer() {
                 href={ACADEMY_CONFIG.brand.whatsappUrl}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-[var(--space-8)] text-[15px] font-medium text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+                className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
               >
                 <MessageCircle
                   className="h-4 w-4 text-[#D4FF3F]"
@@ -105,8 +105,8 @@ export function Footer() {
 
           {/* Navigation & Policies */}
           <div className="md:col-span-4">
-            <p className="text-[15px] font-semibold text-[#B5B1A6]">Links</p>
-            <ul className="mt-[var(--space-16)] grid grid-cols-2 gap-y-[var(--space-12)] text-[15px]">
+            <p className="type-label text-[#B5B1A6]">Links</p>
+            <ul className="type-ui mt-[var(--space-16)] grid grid-cols-2 gap-y-[var(--space-12)]">
               {ACADEMY_CONFIG.nav.links.map((link) => (
                 <li key={link.href}>
                   <a
@@ -166,7 +166,7 @@ export function Footer() {
 
           {/* Social Links */}
           <div className="md:col-span-3">
-            <p className="text-[15px] font-semibold text-[#B5B1A6]">Connect</p>
+            <p className="type-label text-[#B5B1A6]">Connect</p>
             <div className="mt-[var(--space-16)] flex flex-wrap gap-[var(--space-12)]">
               {ACADEMY_CONFIG.footer.socials.map((item) => (
                 <a
@@ -184,13 +184,16 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-[var(--space-48)] flex flex-col items-start justify-between gap-[var(--space-16)] border-t border-[#F3EFE6]/12 pt-[var(--space-24)] text-[15px] text-[#B5B1A6] sm:flex-row sm:items-center">
+        <div className="type-meta mt-[var(--space-48)] flex flex-col items-start justify-between gap-[var(--space-16)] border-t border-[#F3EFE6]/12 pt-[var(--space-24)] text-[#B5B1A6] sm:flex-row sm:items-center">
           <p>
             &copy; {ACADEMY_CONFIG.brand.copyrightYear}{" "}
             {ACADEMY_CONFIG.brand.fullName}. All rights reserved.
           </p>
           <p>Where power meets intelligence</p>
         </div>
+        <p className="type-meta mt-[var(--space-12)] text-[#B5B1A6]">
+          Product names and logos belong to their respective owners. YouVo AI Academy is not affiliated with them. Logos via Simple Icons and Lobe Icons.
+        </p>
         </div>
       </div>
     </footer>

@@ -79,10 +79,10 @@ export function Navbar({ onEnroll }: NavbarProps) {
             }}
             className="flex shrink-0 items-baseline gap-1 rounded-full px-0.5 py-[var(--space-4)] min-[400px]:gap-[var(--space-8)] min-[400px]:px-[var(--space-8)]"
           >
-            <span className="font-sans text-[20px] font-semibold leading-none tracking-[-0.02em]">
+            <span className="type-wordmark-nav">
               {ACADEMY_CONFIG.brand.name}
             </span>
-            <span className="youvo-mono whitespace-nowrap opacity-90">
+            <span className="type-label whitespace-nowrap opacity-90">
               {ACADEMY_CONFIG.brand.subname}
             </span>
           </a>
@@ -97,7 +97,7 @@ export function Navbar({ onEnroll }: NavbarProps) {
                     e.preventDefault();
                     handleNavClick(item.href);
                   }}
-                  className="relative px-[var(--space-12)] py-[var(--space-8)] text-[15px] font-medium opacity-85 transition-opacity hover:opacity-100 after:absolute after:right-[var(--space-12)] after:bottom-[4px] after:left-[var(--space-12)] after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100"
+                  className="type-ui relative px-[var(--space-12)] py-[var(--space-8)] opacity-85 transition-opacity hover:opacity-100 after:absolute after:right-[var(--space-12)] after:bottom-[4px] after:left-[var(--space-12)] after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100"
                 >
                   {item.label}
                 </a>
@@ -113,7 +113,7 @@ export function Navbar({ onEnroll }: NavbarProps) {
                 onEnroll("essentials", "navbar");
               }}
               wipeVariant="ink"
-              className={`inline-flex items-center rounded-full bg-[#D4FF3F] px-2.5 text-[15px] font-semibold text-[#0B0B0C] transition-[padding] duration-300 min-[400px]:px-[var(--space-24)] ${
+              className={`type-ui-strong inline-flex items-center rounded-full bg-[#D4FF3F] px-2.5 text-[#0B0B0C] transition-[padding] duration-300 min-[400px]:px-[var(--space-24)] ${
                 isCompact ? "py-[var(--space-8)]" : "py-[var(--space-12)]"
               }`}
             >
@@ -162,7 +162,7 @@ export function Navbar({ onEnroll }: NavbarProps) {
                       e.preventDefault();
                       handleNavClick(item.href);
                     }}
-                    className="block rounded-[12px] px-[var(--space-16)] py-[var(--space-12)] text-[16px] font-medium transition-colors hover:bg-current/5"
+                    className="type-ui block rounded-[12px] px-[var(--space-16)] py-[var(--space-12)] transition-colors hover:bg-current/5"
                   >
                     {item.label}
                   </a>

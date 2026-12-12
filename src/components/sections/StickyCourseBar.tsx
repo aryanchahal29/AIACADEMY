@@ -124,7 +124,7 @@ export function StickyCourseBar({
               }}
               className="academy-nav-surface pointer-events-auto inline-flex items-center gap-[var(--space-16)] rounded-full border py-[6px] pr-[6px] pl-[var(--space-20)] shadow-[0_10px_28px_rgba(0,0,0,0.16)] backdrop-blur-2xl"
             >
-              <p className="text-[15px] font-medium whitespace-nowrap">
+              <p className="type-meta-medium whitespace-nowrap">
                 <span>{course.title}</span>
                 {startPhrase && (
                   <span className="opacity-80"> · {startPhrase}</span>
@@ -142,7 +142,7 @@ export function StickyCourseBar({
                   });
                   onEnroll(course.id, "desktop_sticky_bar");
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D4FF3F] px-[var(--space-16)] py-[6px] text-[15px] font-semibold text-[#0B0B0C] transition-transform duration-200 [@media(hover:hover)]:hover:scale-[1.03] motion-reduce:transition-none motion-reduce:transform-none"
+                className="type-ui-strong inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D4FF3F] px-[var(--space-16)] py-[6px] text-[#0B0B0C] transition-transform duration-200 [@media(hover:hover)]:hover:scale-[1.03] motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <span>{ctaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

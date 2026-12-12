@@ -223,44 +223,46 @@ export function EnrollmentForm({
         <div className="flex items-start gap-4 rounded-2xl border border-[#D4FF3F]/40 bg-[#141418] p-5">
           <AnimatedCheckBadge reducedMotion={prefersReducedMotion} />
           <div>
-            <p className="youvo-mono text-[#D4FF3F]">
+            <p className="type-label text-[#D4FF3F]">
               {confirmation.mode === "waitlist"
                 ? `Waitlist confirmed · ${confirmation.referenceId}`
                 : `Registration received · ${confirmation.referenceId}`}
             </p>
-            <h3 className="mt-1 font-serif text-[32px] leading-tight tracking-[-0.015em] text-[#F3EFE6]">
+            <h3 className="type-title-l mt-1 text-[#F3EFE6]">
               Thanks, {fullName.trim().split(" ")[0]}.
             </h3>
-            <p className="mt-2 text-[17px] leading-[1.6] text-[#C9C5BA]">
+            <p className="type-body mt-2 text-[#C9C5BA]">
               {confirmation.message}
             </p>
           </div>
         </div>
 
-        <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-[#F3EFE6]/12 bg-[#121215] p-5 text-[15px] sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-[#F3EFE6]/12 bg-[#121215] p-5 sm:grid-cols-2">
           <div>
-            <dt className="youvo-mono text-[#B5B1A6]">Course</dt>
-            <dd className="mt-1 font-medium text-[#F3EFE6]">
+            <dt className="type-label text-[#B5B1A6]">Course</dt>
+            <dd className="type-meta-medium mt-1 text-[#F3EFE6]">
               {selectedCourse.number} — {selectedCourse.title}
             </dd>
           </div>
           <div>
-            <dt className="youvo-mono text-[#B5B1A6]">
+            <dt className="type-label text-[#B5B1A6]">
               {confirmation.mode === "waitlist" ? "Status" : "Payment option"}
             </dt>
-            <dd className="mt-1 font-medium text-[#F3EFE6] capitalize">
+            <dd className="type-meta-medium mt-1 text-[#F3EFE6]">
               {confirmation.mode === "waitlist"
                 ? "Priority waitlist"
-                : confirmation.gateway}
+                : confirmation.gateway === "razorpay"
+                ? "Razorpay"
+                : "Stripe"}
             </dd>
           </div>
           <div>
-            <dt className="youvo-mono text-[#B5B1A6]">Email</dt>
-            <dd className="mt-1 text-[#F3EFE6]">{email}</dd>
+            <dt className="type-label text-[#B5B1A6]">Email</dt>
+            <dd className="type-meta-medium mt-1 text-[#F3EFE6]">{email}</dd>
           </div>
           <div>
-            <dt className="youvo-mono text-[#B5B1A6]">Phone</dt>
-            <dd className="mt-1 text-[#F3EFE6]">{phone}</dd>
+            <dt className="type-label text-[#B5B1A6]">Phone</dt>
+            <dd className="type-meta-medium mt-1 text-[#F3EFE6]">{phone}</dd>
           </div>
         </dl>
 
@@ -271,7 +273,7 @@ export function EnrollmentForm({
               setConfirmation(null);
               goToStep(1);
             }}
-            className="cursor-pointer rounded-full border border-[#F3EFE6]/20 px-5 py-2.5 text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] motion-reduce:transition-none motion-reduce:transform-none"
+            className="type-ui-strong cursor-pointer rounded-full border border-[#F3EFE6]/20 px-5 py-2.5 text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] motion-reduce:transition-none motion-reduce:transform-none"
           >
             Edit details
           </button>
@@ -279,7 +281,7 @@ export function EnrollmentForm({
             <button
               type="button"
               onClick={onDone}
-              className="cursor-pointer rounded-full bg-[#D4FF3F] px-6 py-2.5 text-[15px] font-semibold text-[#0B0B0C] motion-reduce:transition-none motion-reduce:transform-none"
+              className="type-ui-strong cursor-pointer rounded-full bg-[#D4FF3F] px-6 py-2.5 text-[#0B0B0C] motion-reduce:transition-none motion-reduce:transform-none"
             >
               Done
             </button>
@@ -309,7 +311,7 @@ export function EnrollmentForm({
                 onClick={() => {
                   if (idx < step) goToStep(idx);
                 }}
-                className={`youvo-mono inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors motion-reduce:transition-none motion-reduce:transform-none ${
+                className={`type-label inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors motion-reduce:transition-none motion-reduce:transform-none ${
                   isCurrent
                     ? "border-[#D4FF3F] bg-[#D4FF3F] text-[#0B0B0C]"
                     : isPast
@@ -323,7 +325,7 @@ export function EnrollmentForm({
             );
           })}
         </div>
-        <span className="youvo-mono text-[#B5B1A6]">
+        <span className="type-label text-[#B5B1A6]">
           Step {step + 1} of {totalSteps}
         </span>
       </div>
@@ -344,7 +346,7 @@ export function EnrollmentForm({
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
-              <legend className="youvo-mono text-[#B5B1A6]">
+              <legend className="type-label text-[#B5B1A6]">
                 1. Select course
               </legend>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -363,16 +365,16 @@ export function EnrollmentForm({
                           : "border-[#F3EFE6]/14 bg-[#141417] hover:border-[#F3EFE6]/35"
                       }`}
                     >
-                      <span className="youvo-mono text-[#B5B1A6]">
+                      <span className="type-label text-[#B5B1A6]">
                         {course.number} {course.badge}
                       </span>
-                      <span className="mt-1.5 font-sans text-xl font-medium text-[#F3EFE6]">
+                      <span className="type-title mt-1.5 text-[#F3EFE6]">
                         {course.title}
                       </span>
-                      <span className="mt-1 text-[15px] text-[#C9C5BA]">
+                      <span className="type-meta-medium mt-1 text-[#C9C5BA]">
                         {course.priceDisplay} · {course.nextStartDate}
                       </span>
-                      <span className="mt-2 text-[15px] leading-snug text-[#B5B1A6]">
+                      <span className="type-meta mt-2 text-[#B5B1A6]">
                         {course.tagline}
                       </span>
                     </button>
@@ -399,7 +401,7 @@ export function EnrollmentForm({
               <div className="sm:col-span-2">
                 <label
                   htmlFor="enroll-name"
-                  className="block text-[15px] font-medium text-[#C9C5BA]"
+                  className="type-ui block text-[#C9C5BA]"
                 >
                   Full name *
                 </label>
@@ -413,14 +415,14 @@ export function EnrollmentForm({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Your full name"
-                  className="mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[16px] text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
+                  className="type-ui mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="enroll-email"
-                  className="block text-[15px] font-medium text-[#C9C5BA]"
+                  className="type-ui block text-[#C9C5BA]"
                 >
                   Email address *
                 </label>
@@ -433,14 +435,14 @@ export function EnrollmentForm({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@domain.com"
-                  className="mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[16px] text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
+                  className="type-ui mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="enroll-phone"
-                  className="block text-[15px] font-medium text-[#C9C5BA]"
+                  className="type-ui block text-[#C9C5BA]"
                 >
                   Phone or WhatsApp *
                 </label>
@@ -453,14 +455,14 @@ export function EnrollmentForm({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 / +1 ..."
-                  className="mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[16px] text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
+                  className="type-ui mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label
                   htmlFor="enroll-goal"
-                  className="block text-[15px] font-medium text-[#C9C5BA]"
+                  className="type-ui block text-[#C9C5BA]"
                 >
                   What do you want to build or automate? (Optional)
                 </label>
@@ -471,7 +473,7 @@ export function EnrollmentForm({
                   value={goalNote}
                   onChange={(e) => setGoalNote(e.target.value)}
                   placeholder="e.g., Personal assistant, document chatbot, inbox automation..."
-                  className="mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[16px] text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
+                  className="type-ui mt-1.5 w-full rounded-xl border border-[#F3EFE6]/16 bg-[#141417] px-4 py-3 text-[#F3EFE6] placeholder:text-[#B5B1A6]/60 focus:border-[#D4FF3F]"
                 />
               </div>
             </motion.div>
@@ -492,7 +494,7 @@ export function EnrollmentForm({
               className="rounded-2xl border border-[#F3EFE6]/14 bg-[#121215] p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <legend className="youvo-mono flex items-center gap-2 text-[#B5B1A6]">
+                <legend className="type-label flex items-center gap-2 text-[#B5B1A6]">
                   <CreditCard
                     className="h-3.5 w-3.5 text-[#D4FF3F]"
                     aria-hidden="true"
@@ -500,7 +502,7 @@ export function EnrollmentForm({
                   <span>3. Payment method</span>
                 </legend>
                 {IS_DRAFT_MODE && (
-                  <span className="youvo-mono text-[#D4FF3F]">
+                  <span className="type-label text-[#D4FF3F]">
                     Draft: wire keys in .env.local
                   </span>
                 )}
@@ -522,7 +524,7 @@ export function EnrollmentForm({
                     type="button"
                     aria-pressed={gateway === gw.id}
                     onClick={() => setGateway(gw.id)}
-                    className={`cursor-pointer rounded-xl border px-3.5 py-2.5 text-left text-[15px] font-medium transition-colors motion-reduce:transition-none motion-reduce:transform-none ${
+                    className={`type-ui cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition-colors motion-reduce:transition-none motion-reduce:transform-none ${
                       gateway === gw.id
                         ? "border-[#D4FF3F] bg-[#D4FF3F]/10 text-[#F3EFE6]"
                         : "border-[#F3EFE6]/12 bg-[#0B0B0C] text-[#C9C5BA] hover:text-[#F3EFE6]"
@@ -533,16 +535,16 @@ export function EnrollmentForm({
                 ))}
               </div>
 
-              <div className="mt-4 space-y-2 border-t border-[#F3EFE6]/10 pt-3 text-[15px] text-[#C9C5BA]">
+              <div className="type-meta mt-4 space-y-2 border-t border-[#F3EFE6]/10 pt-3 text-[#C9C5BA]">
                 <div className="flex items-center justify-between">
-                  <span>
+                  <span className="type-meta-medium">
                     {selectedCourse.number} — {selectedCourse.title}
                   </span>
-                  <span className="font-medium text-[#F3EFE6]">
+                  <span className="type-meta-medium text-[#F3EFE6]">
                     {selectedCourse.priceDisplay}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[15px] text-[#B5B1A6]">
+                <div className="type-meta flex items-center justify-between text-[#B5B1A6]">
                   <span>Applicant</span>
                   <span>
                     {fullName} · {email}
@@ -557,14 +559,14 @@ export function EnrollmentForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-[15px] text-red-200"
+          className="type-meta-medium rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-red-200"
         >
           {error}
         </div>
       )}
 
       <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#F3EFE6]/12 pt-4 sm:flex-row sm:items-center">
-        <p className="flex items-center gap-2 text-[15px] text-[#C9C5BA]">
+        <p className="type-meta flex items-center gap-2 text-[#C9C5BA]">
           <ShieldCheck
             className="h-4 w-4 shrink-0 text-[#D4FF3F]"
             aria-hidden="true"
@@ -577,7 +579,7 @@ export function EnrollmentForm({
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F3EFE6]/20 px-5 py-3 text-[15px] font-medium text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] motion-reduce:transition-none motion-reduce:transform-none"
+              className="type-ui-strong inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F3EFE6]/20 px-5 py-3 text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] motion-reduce:transition-none motion-reduce:transform-none"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back</span>
@@ -589,7 +591,7 @@ export function EnrollmentForm({
               key="btn-continue"
               type="button"
               onClick={handleNext}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D4FF3F] px-7 py-3 text-[15px] font-semibold text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
+              className="type-ui-strong inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D4FF3F] px-7 py-3 text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none"
             >
               <span>Continue</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -599,7 +601,7 @@ export function EnrollmentForm({
               key="btn-submit"
               type="submit"
               disabled={submitting}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D4FF3F] px-7 py-3 text-[15px] font-semibold text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] disabled:opacity-60 motion-reduce:transition-none motion-reduce:transform-none"
+              className="type-ui-strong inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D4FF3F] px-7 py-3 text-[#0B0B0C] transition-transform [@media(hover:hover)]:hover:scale-[1.02] disabled:opacity-60 motion-reduce:transition-none motion-reduce:transform-none"
             >
               {submitting && (
                 <Loader2

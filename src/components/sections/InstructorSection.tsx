@@ -160,7 +160,7 @@ export function InstructorSection() {
     >
       <div className="youvo-container">
         <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-[var(--space-16)]">
-          <span className="youvo-mono text-[var(--surface-label)]">
+          <span className="type-label text-[var(--surface-label)]">
             {instructor.sectionLabel}
           </span>
         </div>
@@ -234,7 +234,7 @@ export function InstructorSection() {
                     className="relative z-10 flex w-full flex-1 flex-col gap-[var(--space-24)]"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[15px] font-medium text-[#C9C5BA]">
+                      <span className="type-label text-[#C9C5BA]">
                         Instructor
                       </span>
                       <span className="h-2 w-2 rounded-full bg-[#D4FF3F]" />
@@ -247,18 +247,18 @@ export function InstructorSection() {
                           aria-hidden="true"
                         />
                       </div>
-                      <p className="mt-[var(--space-24)] font-serif text-[32px] tracking-[-0.015em] text-[#F3EFE6]">
+                      <p className="type-title-l mt-[var(--space-24)] text-[#F3EFE6]">
                         {instructor.name}
                       </p>
                       {IS_DRAFT_MODE && (
-                        <p className="mt-[var(--space-8)] max-w-xs font-mono text-[13px] leading-relaxed text-[#C9C5BA]">
+                        <p className="type-meta mt-[var(--space-8)] max-w-xs text-[#C9C5BA]">
                           Draft: add photo in public/images/ and set
                           portraitImage in src/config/academy.ts
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[15px] text-[#C9C5BA]">
+                    <div className="type-meta flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6]/14 pt-[var(--space-16)] text-[#C9C5BA]">
                       <span>{ACADEMY_CONFIG.brand.fullName}</span>
                       <span>Live cohorts</span>
                     </div>
@@ -279,7 +279,7 @@ export function InstructorSection() {
               </div>
             ) : (
               IS_DRAFT_MODE && (
-                <div className="flex items-center gap-[var(--space-12)] rounded-[var(--radius-panel)] border border-dashed border-[var(--surface-border)] bg-[var(--surface-card)] px-[var(--space-16)] py-[var(--space-12)] text-[15px] text-[#4A463F]">
+                <div className="type-meta flex items-center gap-[var(--space-12)] rounded-[var(--radius-panel)] border border-dashed border-[var(--surface-border)] bg-[var(--surface-card)] px-[var(--space-16)] py-[var(--space-12)] text-[#4A463F]">
                   <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     Optional 60–90s intro video slot (set
@@ -293,17 +293,17 @@ export function InstructorSection() {
           <div className="flex flex-col justify-between gap-[var(--space-32)] lg:col-span-7">
             <div>
               <TextReveal>
-                <h2 className="youvo-h2 text-[#2A2823]">{instructor.name}</h2>
+                <h2 className="type-display-m text-[#2A2823]">{instructor.name}</h2>
               </TextReveal>
-              <p className="mt-[var(--space-12)] text-[15px] font-medium text-[#4A463F]">
+              <p className="type-label mt-[var(--space-12)] text-[#4A463F]">
                 {instructor.role}
               </p>
 
-              <div className="youvo-prose mt-[var(--space-24)] space-y-[var(--space-16)]">
+              <div className="mt-[var(--space-24)] space-y-[var(--space-16)]">
                 {instructor.bioParagraphs.map((para, idx) => (
                   <p
                     key={idx}
-                    className="text-[18px] leading-[1.6] text-[#2A2823]"
+                    className="type-body-marketing text-[#2A2823]"
                   >
                     {para}
                   </p>
@@ -311,14 +311,14 @@ export function InstructorSection() {
               </div>
 
               <div className="mt-[var(--space-32)] border-t border-[var(--surface-border)] pt-[var(--space-24)]">
-                <p className="text-[15px] font-semibold text-[#4A463F]">
+                <p className="type-label text-[#4A463F]">
                   Background
                 </p>
                 <ul className="mt-[var(--space-16)] space-y-[var(--space-12)]">
                   {instructor.credentials.map((cred) => (
                     <li
                       key={cred}
-                      className="flex items-start gap-[var(--space-12)] text-[17px] leading-[1.6] text-[#2A2823]"
+                      className="type-meta flex items-start gap-[var(--space-12)] text-[#2A2823]"
                     >
                       <CheckCircle2
                         className="mt-1.5 h-4 w-4 shrink-0 text-[#0B0B0C]"
@@ -332,10 +332,10 @@ export function InstructorSection() {
             </div>
 
             <blockquote className="rounded-[var(--radius-card)] border border-[var(--surface-border)] bg-[var(--surface-card)]/90 p-[var(--space-24)] transition-[transform,box-shadow] duration-200 motion-reduce:transition-none motion-reduce:transform-none [@media(hover:hover)]:motion-safe:hover:-translate-y-1 [@media(hover:hover)]:hover:shadow-[0_18px_40px_rgba(11,11,12,0.06)] md:p-[40px]">
-              <p className="font-serif text-[clamp(25px,3.2vw,32px)] leading-[1.25] italic tracking-[-0.015em] text-[#2A2823]">
+              <p className="type-display-m italic text-[#2A2823]">
                 &ldquo;{instructor.quote}&rdquo;
               </p>
-              <footer className="mt-[var(--space-16)] text-[15px] font-medium text-[#4A463F]">
+              <footer className="type-meta-medium mt-[var(--space-16)] text-[#4A463F]">
                 — {instructor.name}
               </footer>
             </blockquote>

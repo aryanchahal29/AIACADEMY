@@ -97,7 +97,7 @@ export function IntroCurtain({ onLiftStart, onComplete }: IntroCurtainProps) {
           <span className="animate-wordmark-draw inline-block font-serif text-5xl tracking-[-0.015em] text-[#F3EFE6] sm:text-6xl">
             {ACADEMY_CONFIG.brand.name}
           </span>
-          <span className="animate-wordmark-draw youvo-mono inline-block text-[#D4FF3F] [animation-delay:80ms]">
+          <span className="animate-wordmark-draw type-label inline-block text-[#D4FF3F] [animation-delay:80ms]">
             {ACADEMY_CONFIG.brand.subname}
           </span>
         </div>
