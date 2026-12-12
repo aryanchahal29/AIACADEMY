@@ -15,7 +15,7 @@ export const IS_DRAFT_MODE = process.env.NEXT_PUBLIC_DRAFT_MODE === "true";
 export type CourseId = "essentials" | "mastery";
 export type HeroModelVariant = "neuralCore" | "legacy";
 export type PathModelVariant = "stairs" | "neuralCore";
-export type FinalModelVariant = "dome" | "doorway" | "neuralCore";
+export type FinalModelVariant = "field" | "dome" | "doorway" | "neuralCore" | "none";
 export type PathStepStyle = "marble" | "lattice";
 export interface PathStepConfig {
   label: string;
@@ -199,8 +199,8 @@ export const ACADEMY_CONFIG = {
   /** Toggle "The path" card 3D model between "stairs" and "neuralCore" */
   pathModel: "stairs" as PathModelVariant,
 
-  /** Toggle Final CTA 3D model between "dome", "doorway", and "neuralCore" */
-  finalModel: "dome" as FinalModelVariant,
+  /** Toggle Final CTA 3D model between "field", "dome", "doorway", "neuralCore", and "none" */
+  finalModel: "field" as FinalModelVariant,
 
   /** Step definitions for "The path" card staircase & stepper (order matches stepper) */
   pathSteps: [
