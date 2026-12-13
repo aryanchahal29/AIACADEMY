@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@lobehub/icons": "^6.21.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@types/three": "^0.187.0",
@@ -20,6 +21,7 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "simple-icons": "^16.41.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

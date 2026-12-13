@@ -1,14 +1,24 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus, Minus, ArrowRight } from "lucide-react";
-import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
+import {
+  ACADEMY_CONFIG,
+  getModuleToolTourText,
+  type CourseId,
+} from "@/config/academy";
 import { TextReveal } from "@/components/ui/TextReveal";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { trackEvent } from "@/lib/analytics";
+
+const ToolLibrary = dynamic(
+  () => import("@/components/sections/ToolLibrary").then((mod) => mod.ToolLibrary),
+  { ssr: true }
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -342,6 +352,25 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                                     <span>{topic}</span>
                                   </li>
                                 ))}
+                                {(() => {
+                                  const toolTourText =
+                                    ACADEMY_CONFIG.toolsLibrary.enabled
+                                      ? getModuleToolTourText(
+                                          mod.id,
+                                          ACADEMY_CONFIG.toolsLibrary.tools
+                                        )
+                                      : null;
+                                  if (!toolTourText) return null;
+                                  return (
+                                    <li className="type-body flex items-center gap-[var(--space-12)] text-[#2A2823]">
+                                      <span
+                                        aria-hidden="true"
+                                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0B0B0C]"
+                                      />
+                                      <span>{toolTourText}</span>
+                                    </li>
+                                  );
+                                })()}
                               </ul>
 
                               <motion.div
@@ -371,6 +400,7 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
             </AnimatePresence>
           </div>
         </div>
+        {ACADEMY_CONFIG.toolsLibrary.enabled && <ToolLibrary />}
       </div>
     </section>
   );

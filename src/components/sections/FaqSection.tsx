@@ -10,7 +10,10 @@ import { TextReveal } from "@/components/ui/TextReveal";
 gsap.registerPlugin(ScrollTrigger);
 
 export function FaqSection() {
-  const [openId, setOpenId] = useState<string>(ACADEMY_CONFIG.faq.items[0].id);
+  const visibleFaqItems = ACADEMY_CONFIG.toolsLibrary.enabled
+    ? ACADEMY_CONFIG.faq.items
+    : ACADEMY_CONFIG.faq.items.filter((item) => item.id !== "faq-tools-cost");
+  const [openId, setOpenId] = useState<string>(visibleFaqItems[0].id);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export function FaqSection() {
           </div>
 
           <div className="divide-y divide-[var(--surface-border)] border-y border-[var(--surface-border)] lg:col-span-7">
-            {ACADEMY_CONFIG.faq.items.map((item) => {
+            {visibleFaqItems.map((item) => {
               const isOpen = openId === item.id;
               const btnId = `faq-btn-${item.id}`;
               const panelId = `faq-panel-${item.id}`;

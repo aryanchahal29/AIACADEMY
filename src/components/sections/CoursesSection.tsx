@@ -438,6 +438,7 @@ function TiltCourseCard({
 
   const isDark = variant === "dark";
   const resolvedWeeks = resolveConfigCopy(course.durationWeeks);
+  const { scrollTo } = useSmoothScroll();
   const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
     ? course.ctaLabel
     : ACADEMY_CONFIG.nav.waitlistLabel;
@@ -509,14 +510,33 @@ function TiltCourseCard({
                 </span>
               )}
             </div>
-            <span
-              className={`type-meta-medium ${
+            <div
+              className={`type-meta-medium flex flex-col items-start sm:items-end ${
                 isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
               }`}
             >
-              {course.duration}
-              {resolvedWeeks ? ` · ${resolvedWeeks}` : ""} · {course.format}
-            </span>
+              <span>
+                {course.duration}
+                {resolvedWeeks ? ` · ${resolvedWeeks}` : ""} · {course.format}
+              </span>
+              {ACADEMY_CONFIG.toolsLibrary.enabled && course.toolLibraryLabel && (
+                <a
+                  href="#tools"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    scrollTo("#tools");
+                  }}
+                  className={`underline decoration-current/40 underline-offset-4 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    isDark
+                      ? "hover:text-[#F3EFE6] focus-visible:outline-[#F3EFE6]"
+                      : "hover:text-[#0B0B0C] focus-visible:outline-[#0B0B0C]"
+                  }`}
+                >
+                  {course.toolLibraryLabel}
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Title (24px translateZ on hover, 0px flat at rest) */}

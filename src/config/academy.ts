@@ -146,6 +146,7 @@ export interface CourseConfig {
   priceUsd: number;
   outcomes: string[];
   ctaLabel: string;
+  toolLibraryLabel?: string;
 }
 
 export interface CurriculumModule {
@@ -523,6 +524,718 @@ const masteryBonusHours = sumModuleHours(
   MASTERY_MODULES.filter((m) => m.isOptional)
 );
 
+export type ToolsLogoStyle = "mono" | "brand";
+
+export type ToolCategory =
+  | "Chat"
+  | "Writing and research"
+  | "Images"
+  | "Video"
+  | "Voice"
+  | "Chatbots and agents"
+  | "Automation"
+  | "App builders"
+  | "Coding"
+  | "Build with code";
+
+export type ToolLibraryFilter = "All" | ToolCategory;
+
+export type ToolCourseScope = "both" | "mastery";
+
+export type ToolDepth = "hands-on" | "tour";
+
+export type ToolModuleId =
+  | "M1"
+  | "M2"
+  | "M3"
+  | "M4"
+  | "M5"
+  | "M6"
+  | "M7"
+  | "M8"
+  | "B1"
+  | "B2"
+  | "B3"
+  | "B4"
+  | "B5"
+  | "B6"
+  | "B7"
+  | "BONUS";
+
+export interface ToolLibraryLogoRef {
+  package: "simple-icons" | "lobe";
+  key: string;
+}
+
+export interface ToolLibraryItem {
+  id: string;
+  name: string;
+  category: ToolCategory;
+  course: ToolCourseScope;
+  module: ToolModuleId;
+  depth: ToolDepth;
+  logo: ToolLibraryLogoRef | null;
+  logoSrc?: string;
+  enabled: boolean;
+  disabledReason?: string;
+}
+
+export const TOOL_LIBRARY_TOOLS: ToolLibraryItem[] = [
+  // CHAT AND ASSISTANTS (both)
+  {
+    id: "chatgpt",
+    name: "ChatGPT",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "hands-on",
+    logo: { package: "lobe", key: "OpenAI" },
+    enabled: true,
+  },
+  {
+    id: "claude",
+    name: "Claude",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siClaude" },
+    enabled: true,
+  },
+  {
+    id: "gemini",
+    name: "Gemini",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siGooglegemini" },
+    enabled: true,
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    category: "Chat",
+    course: "both",
+    module: "M3",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siPerplexity" },
+    enabled: true,
+  },
+  {
+    id: "grok",
+    name: "Grok",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "tour",
+    logo: { package: "lobe", key: "Grok" },
+    enabled: true,
+  },
+  {
+    id: "microsoft-copilot",
+    name: "Microsoft Copilot",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "tour",
+    logo: { package: "lobe", key: "Copilot" },
+    enabled: true,
+  },
+  {
+    id: "mistral-le-chat",
+    name: "Mistral Le Chat",
+    category: "Chat",
+    course: "both",
+    module: "M1",
+    depth: "tour",
+    logo: null,
+    enabled: false,
+    disabledReason: "Rebranded to Mistral Vibe",
+  },
+
+  // WRITING AND RESEARCH (both, M3)
+  {
+    id: "notebooklm",
+    name: "NotebookLM",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siNotebooklm" },
+    enabled: true,
+  },
+  {
+    id: "gamma",
+    name: "Gamma",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "hands-on",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "notion",
+    name: "Notion",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siNotion" },
+    enabled: true,
+  },
+  {
+    id: "grammarly",
+    name: "Grammarly",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siGrammarly" },
+    enabled: true,
+  },
+  {
+    id: "canva",
+    name: "Canva",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "wispr-flow",
+    name: "Wispr Flow",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "otter-ai",
+    name: "Otter.ai",
+    category: "Writing and research",
+    course: "both",
+    module: "M3",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+
+  // IMAGES (both, M4)
+  {
+    id: "midjourney",
+    name: "Midjourney",
+    category: "Images",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "Midjourney" },
+    enabled: true,
+  },
+  {
+    id: "adobe-firefly",
+    name: "Adobe Firefly",
+    category: "Images",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "AdobeFirefly" },
+    enabled: true,
+  },
+  {
+    id: "ideogram",
+    name: "Ideogram",
+    category: "Images",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "Ideogram" },
+    enabled: true,
+  },
+  {
+    id: "leonardo-ai",
+    name: "Leonardo AI",
+    category: "Images",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+
+  // VIDEO AND AVATARS (both, M4)
+  {
+    id: "veo-3",
+    name: "Veo 3",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: false,
+    disabledReason: "Retired and replaced by Veo 3.1 Lite and Gemini Omni Flash",
+  },
+  {
+    id: "sora",
+    name: "Sora",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: false,
+    disabledReason: "Discontinued and shut down in 2026",
+  },
+  {
+    id: "runway",
+    name: "Runway",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "Runway" },
+    enabled: true,
+  },
+  {
+    id: "kling",
+    name: "Kling",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "Kling" },
+    enabled: true,
+  },
+  {
+    id: "higgsfield",
+    name: "Higgsfield",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "heygen",
+    name: "HeyGen",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "synthesia",
+    name: "Synthesia",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "invideo-ai",
+    name: "InVideo AI",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "capcut",
+    name: "CapCut",
+    category: "Video",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "lobe", key: "CapCut" },
+    enabled: true,
+  },
+
+  // VOICE AND MUSIC (both, M4)
+  {
+    id: "elevenlabs",
+    name: "ElevenLabs",
+    category: "Voice",
+    course: "both",
+    module: "M4",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siElevenlabs" },
+    enabled: true,
+  },
+  {
+    id: "suno",
+    name: "Suno",
+    category: "Voice",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siSuno" },
+    enabled: true,
+  },
+  {
+    id: "descript",
+    name: "Descript",
+    category: "Voice",
+    course: "both",
+    module: "M4",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+
+  // CHATBOTS AND VOICE AGENTS (both)
+  {
+    id: "botpress",
+    name: "Botpress",
+    category: "Chatbots and agents",
+    course: "both",
+    module: "M5",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "voiceflow",
+    name: "Voiceflow",
+    category: "Chatbots and agents",
+    course: "both",
+    module: "M5",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "manychat",
+    name: "ManyChat",
+    category: "Chatbots and agents",
+    course: "both",
+    module: "M5",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "vapi",
+    name: "Vapi",
+    category: "Chatbots and agents",
+    course: "both",
+    module: "M7",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "twilio",
+    name: "Twilio",
+    category: "Chatbots and agents",
+    course: "both",
+    module: "M7",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+
+  // AUTOMATION (both, M6)
+  {
+    id: "n8n",
+    name: "n8n",
+    category: "Automation",
+    course: "both",
+    module: "M6",
+    depth: "hands-on",
+    logo: { package: "lobe", key: "N8n" },
+    enabled: true,
+  },
+  {
+    id: "zapier",
+    name: "Zapier",
+    category: "Automation",
+    course: "both",
+    module: "M6",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siZapier" },
+    enabled: true,
+  },
+  {
+    id: "make",
+    name: "Make",
+    category: "Automation",
+    course: "both",
+    module: "M6",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siMake" },
+    enabled: true,
+  },
+  {
+    id: "airtable",
+    name: "Airtable",
+    category: "Automation",
+    course: "both",
+    module: "M6",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siAirtable" },
+    enabled: true,
+  },
+
+  // APP BUILDERS (mastery, B3)
+  {
+    id: "lovable",
+    name: "Lovable",
+    category: "App builders",
+    course: "mastery",
+    module: "B3",
+    depth: "tour",
+    logo: { package: "lobe", key: "Lovable" },
+    enabled: true,
+  },
+  {
+    id: "bolt",
+    name: "Bolt",
+    category: "App builders",
+    course: "mastery",
+    module: "B3",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "v0",
+    name: "v0",
+    category: "App builders",
+    course: "mastery",
+    module: "B3",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siV0" },
+    enabled: true,
+  },
+  {
+    id: "replit",
+    name: "Replit",
+    category: "App builders",
+    course: "mastery",
+    module: "B3",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siReplit" },
+    enabled: true,
+  },
+
+  // CODING ASSISTANTS (mastery, B1)
+  {
+    id: "cursor",
+    name: "Cursor",
+    category: "Coding",
+    course: "mastery",
+    module: "B1",
+    depth: "tour",
+    logo: null,
+    enabled: false,
+    disabledReason: "Rebranded to Grok Build",
+  },
+  {
+    id: "github-copilot",
+    name: "GitHub Copilot",
+    category: "Coding",
+    course: "mastery",
+    module: "B1",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siGithubcopilot" },
+    enabled: true,
+  },
+  {
+    id: "blackbox-ai",
+    name: "Blackbox AI",
+    category: "Coding",
+    course: "mastery",
+    module: "B1",
+    depth: "tour",
+    logo: null,
+    enabled: true,
+  },
+
+  // BUILD WITH CODE (mastery)
+  {
+    id: "python",
+    name: "Python",
+    category: "Build with code",
+    course: "mastery",
+    module: "B1",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siPython" },
+    enabled: true,
+  },
+  {
+    id: "google-colab",
+    name: "Google Colab",
+    category: "Build with code",
+    course: "mastery",
+    module: "B1",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siGooglecolab" },
+    enabled: true,
+  },
+  {
+    id: "google-ai-studio",
+    name: "Google AI Studio",
+    category: "Build with code",
+    course: "mastery",
+    module: "B2",
+    depth: "tour",
+    logo: { package: "lobe", key: "AiStudio" },
+    enabled: true,
+  },
+  {
+    id: "openai-api",
+    name: "OpenAI API",
+    category: "Build with code",
+    course: "mastery",
+    module: "B2",
+    depth: "tour",
+    logo: { package: "lobe", key: "OpenAI" },
+    enabled: true,
+  },
+  {
+    id: "claude-api",
+    name: "Claude API",
+    category: "Build with code",
+    course: "mastery",
+    module: "B2",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siClaude" },
+    enabled: true,
+  },
+  {
+    id: "fastapi",
+    name: "FastAPI",
+    category: "Build with code",
+    course: "mastery",
+    module: "B3",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siFastapi" },
+    enabled: true,
+  },
+  {
+    id: "chroma",
+    name: "Chroma",
+    category: "Build with code",
+    course: "mastery",
+    module: "B4",
+    depth: "hands-on",
+    logo: null,
+    enabled: true,
+  },
+  {
+    id: "langchain",
+    name: "LangChain",
+    category: "Build with code",
+    course: "mastery",
+    module: "B5",
+    depth: "hands-on",
+    logo: { package: "simple-icons", key: "siLangchain" },
+    enabled: true,
+  },
+  {
+    id: "langgraph",
+    name: "LangGraph",
+    category: "Build with code",
+    course: "mastery",
+    module: "B5",
+    depth: "hands-on",
+    logo: { package: "lobe", key: "LangGraph" },
+    enabled: true,
+  },
+  {
+    id: "ollama",
+    name: "Ollama",
+    category: "Build with code",
+    course: "mastery",
+    module: "BONUS",
+    depth: "tour",
+    logo: { package: "simple-icons", key: "siOllama" },
+    enabled: true,
+  },
+];
+
+export function formatToolCount(n: number): string {
+  if (n < 20) return String(n);
+  return `${Math.floor(n / 10) * 10}+`;
+}
+
+export function getToolLibraryCounts(
+  tools: readonly ToolLibraryItem[] = TOOL_LIBRARY_TOOLS
+) {
+  const enabledTools = tools.filter((tool) => tool.enabled);
+  const bothTools = enabledTools.filter((tool) => tool.course === "both");
+  const masteryTools = enabledTools.filter((tool) => tool.course === "mastery");
+  const handsOnTools = enabledTools.filter((tool) => tool.depth === "hands-on");
+
+  return {
+    enabledTools,
+    totalCount: enabledTools.length,
+    totalLabel: formatToolCount(enabledTools.length),
+    bothTools,
+    bothCount: bothTools.length,
+    bothLabel: formatToolCount(bothTools.length),
+    masteryTools,
+    masteryCount: masteryTools.length,
+    masteryLabel: formatToolCount(masteryTools.length),
+    handsOnCount: handsOnTools.length,
+  };
+}
+
+const MODULE_ID_TO_TOOL_MODULE: Record<string, ToolModuleId> = {
+  "ess-m1": "M1",
+  "ess-m2": "M2",
+  "ess-m3": "M3",
+  "ess-m4": "M4",
+  "ess-m5": "M5",
+  "ess-m6": "M6",
+  "ess-m7": "M7",
+  "ess-m8": "M8",
+  "mas-b1": "B1",
+  "mas-b2": "B2",
+  "mas-b3": "B3",
+  "mas-b4": "B4",
+  "mas-b5": "B5",
+  "mas-b6": "B6",
+  "mas-b7": "B7",
+  "mas-bonus": "BONUS",
+};
+
+export function getModuleToolTourText(
+  moduleId: string,
+  tools: readonly ToolLibraryItem[] = TOOL_LIBRARY_TOOLS
+): string | null {
+  const targetModule =
+    MODULE_ID_TO_TOOL_MODULE[moduleId] ?? (moduleId as ToolModuleId);
+  const tourTools = tools.filter(
+    (tool) => tool.enabled && tool.depth === "tour" && tool.module === targetModule
+  );
+  if (tourTools.length === 0) return null;
+
+  const shownNames = tourTools
+    .slice(0, 5)
+    .map((tool) => tool.name)
+    .join(", ");
+  const remainingCount = tourTools.length - 5;
+  const namesSummary =
+    remainingCount > 0 ? `${shownNames} and ${remainingCount} more` : shownNames;
+
+  return `Tool tour: ${namesSummary}, and how to choose`;
+}
+
+const INITIAL_TOOL_COUNTS = getToolLibraryCounts(TOOL_LIBRARY_TOOLS);
+
 export const COURSE_HOURS = {
   essentials: {
     modules: essentialsModulesHours,
@@ -851,6 +1564,7 @@ export const ACADEMY_CONFIG = {
           "Build a no-code assistant, automation and agent, and use AI safely with private data",
         ],
         ctaLabel: "Enroll",
+        toolLibraryLabel: `Tool library: ${INITIAL_TOOL_COUNTS.bothLabel} AI tools`,
       },
       {
         id: "mastery",
@@ -886,6 +1600,7 @@ export const ACADEMY_CONFIG = {
           "Test whether a change made things better, then deploy a live AI app and keep its cost under control",
         ],
         ctaLabel: "Enroll",
+        toolLibraryLabel: `Tool library: ${INITIAL_TOOL_COUNTS.totalLabel} AI tools`,
       },
     ] satisfies CourseConfig[],
     selector: {
@@ -1082,6 +1797,11 @@ export const ACADEMY_CONFIG = {
           "A laptop or desktop with a browser and a stable internet connection. Most Essentials exercises work on free plans of the AI tools. If a tool needs a paid plan, I say so before the session. Mastery's Python runs in a browser notebook, so there is nothing to install.",
       },
       {
+        id: "faq-tools-cost",
+        question: "Do I have to pay for all these tools?",
+        answer: `No. I teach with free plans wherever I can, and I tell you before a session if a tool needs a paid plan. You use about ${INITIAL_TOOL_COUNTS.handsOnCount} tools hands-on. For the rest of the library you only read my short notes, so you don't need an account for each one.`,
+      },
+      {
         id: "faq-prereq",
         question: "Do I need coding experience to join?",
         answer:
@@ -1172,5 +1892,33 @@ export const ACADEMY_CONFIG = {
     defaultGateway: "razorpay" as "razorpay" | "stripe",
     razorpayLabel: "Razorpay (INR · UPI / Cards / Netbanking)",
     stripeLabel: "Stripe (USD · Global Cards / Apple Pay)",
+  },
+
+  toolsLogoStyle: "mono" as ToolsLogoStyle,
+
+  toolsLibrary: {
+    enabled: true,
+    label: "Tool library",
+    legendLabel: "Hands-on in class",
+    groupLabels: {
+      both: "In AI Essentials and Mastery",
+      mastery: "Added in AI Mastery",
+    },
+    disclaimer:
+      "Product names and logos belong to their respective owners. YouVo AI Academy is not affiliated with them.",
+    filters: [
+      "All",
+      "Chat",
+      "Writing and research",
+      "Images",
+      "Video",
+      "Voice",
+      "Chatbots and agents",
+      "Automation",
+      "App builders",
+      "Coding",
+      "Build with code",
+    ] as const satisfies readonly ToolLibraryFilter[],
+    tools: TOOL_LIBRARY_TOOLS,
   },
 } as const;
