@@ -75,7 +75,7 @@ export const APPROACH_PERSONAS_CONFIG = {
       courseId: "mastery",
       courseName: "AI Mastery",
       iconName: "code-xml",
-      title: "Developers and freelancers",
+      title: "Builders and developers",
       promise: "Ship AI features people can actually use.",
       outcomes: [
         "Build a chatbot that answers from your own documents",
@@ -84,7 +84,7 @@ export const APPROACH_PERSONAS_CONFIG = {
         "Deploy it and keep API costs under control",
       ],
       ctaLabel: "Start with AI Mastery",
-      subnote: "Needs basic Python or JavaScript.",
+      subnote: "No coding needed to start. I teach Python from zero.",
     },
   ] satisfies ApproachPersonaItem[],
 };

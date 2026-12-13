@@ -226,6 +226,32 @@ export function CurriculumSection({ onEnroll }: CurriculumSectionProps) {
                 }
                 className="divide-y divide-[var(--surface-border)] border-y border-[var(--surface-border)]"
               >
+                {activeTrack === "mastery" && (
+                  <div className="flex flex-col justify-between gap-[var(--space-16)] px-[var(--space-12)] py-[var(--space-24)] sm:flex-row sm:items-baseline">
+                    <div className="flex flex-col gap-[var(--space-4)] sm:flex-row sm:items-baseline sm:gap-[var(--space-24)]">
+                      <span className="type-number w-24 shrink-0 whitespace-nowrap text-[#5B574E]">
+                        {ACADEMY_CONFIG.curriculum.masteryPartA.label}
+                      </span>
+                      <span className="type-title-closed text-[#2A2823]">
+                        {ACADEMY_CONFIG.curriculum.masteryPartA.title}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleTrackSwitch("essentials")}
+                      className="type-meta-strong inline-flex w-fit shrink-0 cursor-pointer items-center gap-[var(--space-8)] whitespace-nowrap text-[#0B0B0C] underline decoration-[#0B0B0C]/40 underline-offset-4 transition-colors hover:decoration-[#0B0B0C]"
+                    >
+                      <span>
+                        {ACADEMY_CONFIG.curriculum.masteryPartA.switchLabel}
+                      </span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                )}
+
                 {modules.map((mod) => {
                   const isOpen = openModuleId === mod.id;
                   const buttonId = `accordion-btn-${mod.id}`;

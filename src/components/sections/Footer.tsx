@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Mail, MessageCircle } from "lucide-react";
-import { ACADEMY_CONFIG } from "@/config/academy";
+import { ACADEMY_CONFIG, resolveWhatsappUrl } from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 function SocialIcon({
@@ -56,6 +56,7 @@ function SocialIcon({
 
 export function Footer() {
   const { scrollTo } = useSmoothScroll();
+  const whatsappUrl = resolveWhatsappUrl(ACADEMY_CONFIG.brand.whatsappUrl);
 
   return (
     <footer
@@ -88,18 +89,20 @@ export function Footer() {
                 <span>{ACADEMY_CONFIG.brand.contactEmail}</span>
               </a>
 
-              <a
-                href={ACADEMY_CONFIG.brand.whatsappUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
-              >
-                <MessageCircle
-                  className="h-4 w-4 text-[#D4FF3F]"
-                  aria-hidden="true"
-                />
-                <span>Ask on WhatsApp</span>
-              </a>
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#F3EFE6] underline decoration-[#F3EFE6]/30 underline-offset-4 transition-colors hover:text-[#D4FF3F]"
+                >
+                  <MessageCircle
+                    className="h-4 w-4 text-[#D4FF3F]"
+                    aria-hidden="true"
+                  />
+                  <span>Ask on WhatsApp</span>
+                </a>
+              )}
             </div>
           </div>
 

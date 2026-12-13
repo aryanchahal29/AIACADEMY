@@ -4,7 +4,11 @@ import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
-import { ACADEMY_CONFIG, type CourseId } from "@/config/academy";
+import {
+  ACADEMY_CONFIG,
+  resolveWhatsappUrl,
+  type CourseId,
+} from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -33,7 +37,7 @@ export const APPROACH_PATH_ROWS_CONFIG = {
       courseId: "essentials",
       courseBadge: "AI ESSENTIALS",
       courseName: "AI Essentials",
-      title: "I use AI, but I've never coded",
+      title: "I'm new to AI, and I don't code",
       description:
         "For students, freelancers, founders and working professionals. Learn to use AI properly and automate your work with no code.",
       note: null,
@@ -44,10 +48,10 @@ export const APPROACH_PATH_ROWS_CONFIG = {
       courseId: "mastery",
       courseBadge: "AI MASTERY",
       courseName: "AI Mastery",
-      title: "I can read Python or JavaScript",
+      title: "I want to build and ship AI products",
       description:
-        "For developers and technical builders. Build chatbots, agents and apps, and ship them.",
-      note: "Not sure you're ready? Start with AI Essentials.",
+        "For anyone who wants to go beyond using AI. I teach Python from zero, and you finish with a live product.",
+      note: "New to coding? That's fine. Python starts from zero.",
     },
   ] satisfies ApproachPathRow[],
 };
@@ -185,9 +189,7 @@ interface ApproachPathRowsProps {
 
 export function ApproachPathRows({ onHighlightCourse }: ApproachPathRowsProps) {
   const { scrollTo } = useSmoothScroll();
-  const rawWhatsappUrl: string = ACADEMY_CONFIG.brand.whatsappUrl ?? "";
-  const whatsappUrl =
-    rawWhatsappUrl.trim().length > 0 ? rawWhatsappUrl.trim() : null;
+  const whatsappUrl = resolveWhatsappUrl(ACADEMY_CONFIG.brand.whatsappUrl);
 
   const linksRef = useRef<HTMLDivElement | null>(null);
   usePathRowReveal(linksRef, { y: 40, delay: 0.16 });

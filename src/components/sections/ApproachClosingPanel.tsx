@@ -5,7 +5,11 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, MessageCircle } from "lucide-react";
-import { ACADEMY_CONFIG, resolveConfigCopy } from "@/config/academy";
+import {
+  ACADEMY_CONFIG,
+  resolveConfigCopy,
+  resolveWhatsappUrl,
+} from "@/config/academy";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { trackEvent } from "@/lib/analytics";
@@ -97,9 +101,7 @@ export function ApproachClosingPanel() {
       .map((credential) => resolveConfigCopy(credential))
       .find((credential): credential is string => credential !== null) ?? null;
 
-  const rawWhatsappUrl: string = brand.whatsappUrl ?? "";
-  const whatsappUrl =
-    rawWhatsappUrl.trim().length > 0 ? rawWhatsappUrl.trim() : null;
+  const whatsappUrl = resolveWhatsappUrl(brand.whatsappUrl);
 
   return (
     <div

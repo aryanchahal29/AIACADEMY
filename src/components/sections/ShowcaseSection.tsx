@@ -122,11 +122,10 @@ export function ShowcaseSection() {
             <div className="grid grid-cols-1 items-stretch gap-[var(--space-24)] lg:grid-cols-12 lg:gap-[var(--space-32)]">
               {showcase.exampleProjects.map((project, idx) => {
                 const spanClass =
-                  idx === 0
-                    ? "lg:col-span-6"
-                    : idx === 1
-                    ? "lg:col-span-6"
-                    : "lg:col-span-12";
+                  showcase.exampleProjects.length % 2 === 1 &&
+                  idx === showcase.exampleProjects.length - 1
+                    ? "lg:col-span-12"
+                    : "lg:col-span-6";
 
                 return (
                   <article

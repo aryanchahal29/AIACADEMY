@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import {
   ACADEMY_CONFIG,
+  resolveConfigCopy,
+  resolveWhatsappUrl,
   type CourseConfig,
   type CourseId,
 } from "@/config/academy";
@@ -435,6 +437,7 @@ function TiltCourseCard({
   }, [variant]);
 
   const isDark = variant === "dark";
+  const resolvedWeeks = resolveConfigCopy(course.durationWeeks);
   const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
     ? course.ctaLabel
     : ACADEMY_CONFIG.nav.waitlistLabel;
@@ -511,7 +514,8 @@ function TiltCourseCard({
                 isDark ? "text-[#C9C5BA]" : "text-[#4A463F]"
               }`}
             >
-              {course.duration} · {course.format}
+              {course.duration}
+              {resolvedWeeks ? ` · ${resolvedWeeks}` : ""} · {course.format}
             </span>
           </div>
 
@@ -553,7 +557,9 @@ function TiltCourseCard({
             )}
             {course.prerequisite && (
               <p className="type-meta rounded-[var(--radius-panel)] border border-[#D4FF3F]/30 bg-[#141418] px-[var(--space-16)] py-[var(--space-12)] text-[#D4FF3F]">
-                Prerequisite: {course.prerequisite}
+                {course.prerequisite.toLowerCase().startsWith("no prerequisite")
+                  ? course.prerequisite
+                  : `Prerequisite: ${course.prerequisite}`}
               </p>
             )}
 
@@ -682,38 +688,29 @@ function CourseSelectorWidget({
   const recommendation = useMemo(() => {
     if (!coding || !goal || !hours) return null;
 
-    if (coding === "none" && goal !== "products") {
-      return {
-        courseId: "essentials" as CourseId,
-        title: "AI Essentials",
-        reason:
-          "You want better, faster results and no-code automation without learning programming syntax first.",
-      };
-    }
+    if (goal === "products" || goal === "both") {
+      if (coding === "none" && hours === "light") {
+        return {
+          courseId: "essentials" as CourseId,
+          title: "Start with AI Essentials, then continue at Mastery Part B",
+          reason:
+            "You want to build, and that's the right goal. With no coding yet and about 3 to 4 hours a week, start with Essentials, then continue at Mastery Part B.",
+        };
+      }
 
-    if (coding === "none" && goal === "products") {
       return {
-        courseId: "essentials" as CourseId,
-        title: "Start with AI Essentials, then move into AI Mastery",
+        courseId: "mastery" as CourseId,
+        title: "AI Mastery",
         reason:
-          "Essentials builds the mental model and prompt structure first so Python and APIs click faster later.",
-      };
-    }
-
-    if (coding === "basic" && goal === "productivity" && hours === "light") {
-      return {
-        courseId: "essentials" as CourseId,
-        title: "AI Essentials",
-        reason:
-          "With 3–4 hours a week focused on personal work and automation, Essentials pays off immediately.",
+          "Choose AI Mastery. It includes all of Essentials, then teaches you to build and ship AI products with code. Python starts from zero.",
       };
     }
 
     return {
-      courseId: "mastery" as CourseId,
-      title: "AI Mastery",
+      courseId: "essentials" as CourseId,
+      title: "AI Essentials",
       reason:
-        "You already read code and want to build RAG chatbots, guarded agents, evaluations, and shipped AI products.",
+        "Start with AI Essentials. You'll use AI properly and automate your work without code. You can move on to Mastery Part B whenever you're ready.",
     };
   }, [coding, goal, hours]);
 
@@ -751,6 +748,7 @@ function CourseSelectorWidget({
     setHours(null);
   };
 
+  const whatsappUrl = resolveWhatsappUrl(ACADEMY_CONFIG.brand.whatsappUrl);
   const ctaLabel = ACADEMY_CONFIG.cohort.isOpen
     ? "Enroll"
     : ACADEMY_CONFIG.nav.waitlistLabel;
@@ -974,15 +972,17 @@ function CourseSelectorWidget({
               <span>View highlighted card</span>
             </button>
 
-            <a
-              href={ACADEMY_CONFIG.brand.whatsappUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="type-ui inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Ask me directly</span>
-            </a>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="type-ui inline-flex items-center gap-[var(--space-8)] rounded-full border border-[#F3EFE6]/25 px-[var(--space-20)] py-[var(--space-12)] text-[#F3EFE6] transition-colors hover:border-[#D4FF3F] hover:text-[#D4FF3F]"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Ask me directly</span>
+              </a>
+            )}
           </div>
         </motion.div>
       ) : (
@@ -990,15 +990,17 @@ function CourseSelectorWidget({
           <p className="type-meta text-[#4A463F]">
             Pick all three options to see your recommended starting course.
           </p>
-          <a
-            href={ACADEMY_CONFIG.brand.whatsappUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#2A2823] underline underline-offset-4 hover:opacity-75"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Ask me directly on WhatsApp</span>
-          </a>
+          {whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="type-ui inline-flex items-center gap-[var(--space-8)] text-[#2A2823] underline underline-offset-4 hover:opacity-75"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Ask me directly on WhatsApp</span>
+            </a>
+          )}
         </div>
       )}
     </div>
